@@ -395,8 +395,9 @@ void Voice::start (int n, float v, const Values& p, const Shared& sh, float glid
         noiseLp = 0;
         satU[0] = satU[1] = 0; satF[0] = satF[1] = 0;
     }
-    aenv.set (p[AA], p[AD], p[AS], p[AR], sh.sr); aenv.gateOn();
-    fenv.set (p[FA], p[FD], p[FS], p[FR], sh.sr); fenv.gateOn();
+    const float attScale = 1.f - p[VATT] * vel * .9f;      // tasto forte: attacco piu' rapido
+    aenv.set (p[AA] * attScale, p[AD], p[AS], p[AR], sh.sr); aenv.gateOn();
+    fenv.set (p[FA] * attScale, p[FD], p[FS], p[FR], sh.sr); fenv.gateOn();
     menv.set (p[MA], p[MD], p[MS], p[MR], sh.sr); menv.gateOn();
     spec.n = 0;
     if (imprint != nullptr && imprint->valid() && p[MSPEC] > 0.001f)
@@ -432,8 +433,9 @@ void Voice::control (const Values& p, const Shared& sh) noexcept
     else pitch = target;
 
     // inviluppi: i tempi seguono le manopole anche durante la nota
-    aenv.set (p[AA], p[AD], p[AS], p[AR], sr);
-    fenv.set (p[FA], p[FD], p[FS], p[FR], sr);
+    const float attScale = 1.f - p[VATT] * vel * .9f;
+    aenv.set (p[AA] * attScale, p[AD], p[AS], p[AR], sr);
+    fenv.set (p[FA] * attScale, p[FD], p[FS], p[FR], sr);
     menv.set (p[MA], p[MD], p[MS], p[MR], sr);
 
     lfoFade = std::min (1.f, lfoFade + lfoFadeStep);
@@ -478,11 +480,13 @@ void Voice::control (const Values& p, const Shared& sh) noexcept
     if (fmIdx < 0) fmIdx = fmIdxNext;
 
     // filtro
-    float oct = std::log2 (p[CUT]) + p[FENV] * fenv.out * 7.f + p[FKEY] * ((float) note - 60.f) / 12.f
-              + p[LCUT] * lfo * 3.f + p[FVEL] * (vel - .6f) * 2.5f + sh.after * 1.5f + voiceDrift * deriva * .2f;
+    // TOCCO: piano chiude l'inviluppo del filtro, forte lo apre fino al doppio
+    const float fenvAmt = p[FENV] * (1.f + p[VFENV] * (2.f * vel - 1.f));
+    float oct = std::log2 (p[CUT]) + fenvAmt * fenv.out * 7.f + p[FKEY] * ((float) note - 60.f) / 12.f
+              + p[LCUT] * lfo * 3.f + p[FVEL] * (vel - .55f) * 4.f + sh.after * 1.5f + voiceDrift * deriva * .2f;
     const float fc = clampf (std::exp2 (oct), 20.f, std::min (20000.f, (float) (.42 * sr)));
     gCut = std::tan (3.14159265f * fc / (float) sr);
-    kRes = std::pow (p[RES], .85f) * 4.1f;
+    kRes = std::min (4.1f, std::pow (p[RES], .85f) * 4.1f + p[VRES] * vel * vel * 2.6f);   // forte: piu' acido
     gHp = std::tan (3.14159265f * clampf (p[HPF], 10.f, 4000.f) / (float) sr);
 
     ampVel = 1.f - p[AVEL] + p[AVEL] * vel;
@@ -500,7 +504,11 @@ void Voice::render (float* outL, float* outR, int n, const Values& p, const Shar
     const float fbAmt = p[FMFB] * p[FMFB] * .3f;
     const float mv1 = p[MVCO1], mv2 = p[MVCO2], mfm = p[MFM] * 1.2f, msub = p[MSUB], mnoise = p[MNOISE] * .6f, mspec = p[MSPEC] * 1.6f;
     const float c = p[CALORE];
-    const float drive = 1.f + 3.5f * c * c, bias = .22f * c, tb = fastTanh (bias), dNorm = 1.f / std::sqrt (drive);
+    // CALORE, piu' spinto dal tocco: forte satura di piu' e prende corpo (armoniche pari dalla polarizzazione)
+    const float vd = p[VDRIVE] * vel * vel;
+    const float base = 1.f + 3.5f * c * c, drive = base + 5.f * vd;
+    const float bias = .22f * c + .12f * vd, tb = fastTanh (bias);
+    const float dNorm = 1.f / std::sqrt (base) * std::pow (base / drive, .35f);   // compensa solo in parte: il colpo forte e' anche piu' pieno
     const bool hpOn = p[HPF] > 21.f;
     const float fadeStep = 1.f / (float) (.003 * sh.sr);
     const float layerNorm = 1.f / std::sqrt ((float) layers);
@@ -773,7 +781,9 @@ void Engine::startVoice (Voice& v, int note, float vel) noexcept
 
 void Engine::noteOn (int note, float velocity) noexcept
 {
-    const float vel = std::pow (clampf (velocity, 0.f, 1.f), .8f);
+    // CURVA: a sinistra basta un tocco leggero, a destra bisogna picchiare (0,5 = curva di sempre)
+    const float vel = std::pow (clampf (velocity, 0.f, 1.f), .8f * std::exp2 ((vals[VCURVE] - .5f) * 3.f));
+    lastVelocity = vel;
     if (vals[MODE] > .5f)       // MONO: legato con glide, ultima nota
     {
         monoStack.erase (std::remove (monoStack.begin(), monoStack.end(), note), monoStack.end());

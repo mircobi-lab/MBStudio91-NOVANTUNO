@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # MBStudio91 NOVANTUNO - synth ibrido: VCO analogici (da MuMU), FM a 4 operatori (da OTTO),
 # chorus (da Giovane6) e carattere 91. VST3 / AU / Standalone. Motore scritto da zero.
-project(NOVANTUNO VERSION 0.2.0 LANGUAGES C CXX)
+project(NOVANTUNO VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

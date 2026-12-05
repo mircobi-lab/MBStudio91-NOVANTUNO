@@ -18,7 +18,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .6f }, { AD, 2 }, { AS, .85f }, { AR, 2.5f }, { FA, .9f }, { FD, 3 }, { FS, .5f }, { FR, 2 },
             { MA, .4f }, { MD, 3 }, { MS, .5f }, { MR, 2 },
             { LSHAPE, 1 }, { LRATE, .3f }, { LCUT, .1f }, { LWAVE, .2f },
-            { CALORE, .4f }, { DERIVA, .35f }, { CHORUS, 1 }, { SPAZIO, .35f }, { SIZE, .65f }, { VOLUME, 0.700f } } },
+            { CALORE, .4f }, { DERIVA, .35f }, { CHORUS, 1 }, { SPAZIO, .35f }, { SIZE, .65f }, { VFENV, .45f }, { VDRIVE, .3f }, { VATT, .2f }, { FVEL, 0.65f }, { VOLUME, 0.665f } } },
 
         { "NEBBIA SULLE LANGHE", {
             { O1WAVE, .30f }, { O2WAVE, .45f }, { O2FINE, -6 }, { UNI, 4 }, { UDET, .35f }, { USPREAD, 1 },
@@ -27,7 +27,7 @@ inline const std::vector<Preset>& factoryPresets()
             { CUT, 850 }, { RES, .15f }, { FENV, .35f }, { FKEY, .3f },
             { AA, 2.5f }, { AD, 3 }, { AS, .9f }, { AR, 5 }, { FA, 3 }, { FD, 4 }, { FS, .4f }, { FR, 4 },
             { LSHAPE, 5 }, { LRATE, .2f }, { LCUT, .2f }, { LWAVE, .25f },
-            { CALORE, .45f }, { DERIVA, .4f }, { CHORUS, 3 }, { SPAZIO, .55f }, { SIZE, .85f }, { VOLUME, 0.672f } } },
+            { CALORE, .45f }, { DERIVA, .4f }, { CHORUS, 3 }, { SPAZIO, .55f }, { SIZE, .85f }, { VFENV, .35f }, { VDRIVE, .2f }, { FVEL, 0.5f }, { VOLUME, 0.645f } } },
 
         { "ALPI DI VETRO", {
             { O1WAVE, .10f }, { O2WAVE, .30f }, { O2OCT, 1 }, { O2FINE, 4 }, { UNI, 2 }, { UDET, .2f },
@@ -37,7 +37,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .05f }, { AD, 3 }, { AS, .7f }, { AR, 3 }, { FA, .01f }, { FD, 2 }, { FS, .6f }, { FR, 2 },
             { MA, .002f }, { MD, 2.5f }, { MS, .25f }, { MR, 2 }, { MVEL, .6f },
             { LSHAPE, 1 }, { LRATE, .4f }, { LFM, .15f },
-            { CALORE, .25f }, { DERIVA, .2f }, { CHORUS, 2 }, { SPAZIO, .45f }, { SIZE, .75f }, { VOLUME, 0.661f } } },
+            { CALORE, .25f }, { DERIVA, .2f }, { CHORUS, 2 }, { SPAZIO, .45f }, { SIZE, .75f }, { VFENV, .3f }, { VDRIVE, .25f }, { VOLUME, 0.620f } } },
 
         { "BASSO PROFONDO", {
             { O1OCT, -1 }, { O1WAVE, .45f }, { O2OCT, -1 }, { O2WAVE, .62f }, { O2FINE, 5 }, { UNI, 1 },
@@ -48,7 +48,7 @@ inline const std::vector<Preset>& factoryPresets()
             { FA, .002f }, { FD, .35f }, { FS, .15f }, { FR, .2f },
             { MA, .001f }, { MD, .15f }, { MS, 0 }, { MR, .1f },
             { LCUT, 0 }, { LWAVE, 0 }, { MODE, 1 }, { GLIDE, .05f },
-            { CALORE, .55f }, { DERIVA, .1f }, { CHORUS, 0 }, { SPAZIO, 0 }, { BASSMONO, 3 }, { VOLUME, 0.881f } } },
+            { CALORE, .55f }, { DERIVA, .1f }, { CHORUS, 0 }, { SPAZIO, 0 }, { BASSMONO, 3 }, { VFENV, .6f }, { VRES, .35f }, { VDRIVE, .55f }, { VATT, .3f }, { VOLUME, 0.923f } } },
 
         { "DUB DEL PO", {
             { O1OCT, -1 }, { O1WAVE, .05f }, { O2OCT, -1 }, { O2WAVE, .0f }, { UNI, 1 },
@@ -57,7 +57,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .004f }, { AD, .6f }, { AS, .85f }, { AR, .25f }, { AVEL, .25f },
             { FA, .002f }, { FD, .3f }, { FS, .2f },
             { LCUT, 0 }, { LWAVE, 0 }, { MODE, 1 }, { GLIDE, .08f },
-            { CALORE, .3f }, { DERIVA, .05f }, { CHORUS, 0 }, { SPAZIO, 0 }, { BASSMONO, 3 }, { VOLUME, 0.804f } } },
+            { CALORE, .3f }, { DERIVA, .05f }, { CHORUS, 0 }, { SPAZIO, 0 }, { BASSMONO, 3 }, { VFENV, .4f }, { VDRIVE, .45f }, { VOLUME, 0.781f } } },
 
         { "FUSION 86", {
             { O1WAVE, .05f }, { UNI, 1 },
@@ -67,7 +67,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .001f }, { AD, 3.5f }, { AS, 0 }, { AR, .6f }, { AVEL, .7f },
             { MA, .001f }, { MD, 1.2f }, { MS, .1f }, { MR, .5f }, { MVEL, .8f },
             { LSHAPE, 1 }, { LRATE, 4.5f }, { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .3f }, { DERIVA, .1f }, { CHORUS, 1 }, { SPAZIO, .2f }, { SIZE, .45f }, { VOLUME, 0.579f } } },
+            { CALORE, .3f }, { DERIVA, .1f }, { CHORUS, 1 }, { SPAZIO, .2f }, { SIZE, .45f }, { VDRIVE, .55f }, { VOLUME, 0.550f } } },
 
         { "LOUNGE PIEDMONT", {
             { O1WAVE, .70f }, { O2WAVE, .34f }, { O2FINE, 3 }, { UNI, 1 },
@@ -75,7 +75,7 @@ inline const std::vector<Preset>& factoryPresets()
             { CUT, 2600 }, { RES, .3f }, { FENV, .2f }, { FKEY, .5f },
             { AA, .3f }, { AD, 1.5f }, { AS, .8f }, { AR, 1.5f }, { FA, .3f }, { FD, 1.5f }, { FS, .5f },
             { LSHAPE, 0 }, { LRATE, .5f }, { LWAVE, .4f }, { LCUT, .05f },
-            { CALORE, .35f }, { DERIVA, .25f }, { CHORUS, 3 }, { SPAZIO, .3f }, { SIZE, .55f }, { VOLUME, 0.617f } } },
+            { CALORE, .35f }, { DERIVA, .25f }, { CHORUS, 3 }, { SPAZIO, .3f }, { SIZE, .55f }, { VFENV, .5f }, { VRES, .2f }, { VDRIVE, .3f }, { FVEL, 0.6f }, { VOLUME, 0.613f } } },
 
         { "ARCHI DI CUNEO", {
             { O1WAVE, .333f }, { O2WAVE, .333f }, { O2FINE, -8 }, { UNI, 4 }, { UDET, .45f }, { USPREAD, .9f },
@@ -83,7 +83,7 @@ inline const std::vector<Preset>& factoryPresets()
             { CUT, 2500 }, { RES, .1f }, { FENV, .15f }, { FKEY, .5f },
             { AA, .7f }, { AD, 1 }, { AS, 1 }, { AR, 1.2f }, { FA, .8f }, { FD, 2 }, { FS, .7f },
             { LSHAPE, 1 }, { LRATE, 5 }, { LDELAY, .8f }, { LPITCH, .08f }, { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .3f }, { DERIVA, .3f }, { CHORUS, 1 }, { SPAZIO, .4f }, { SIZE, .7f }, { VOLUME, 0.610f } } },
+            { CALORE, .3f }, { DERIVA, .3f }, { CHORUS, 1 }, { SPAZIO, .4f }, { SIZE, .7f }, { VFENV, .4f }, { VDRIVE, .2f }, { VATT, .5f }, { FVEL, 0.6f }, { VOLUME, 0.576f } } },
 
         { "CORO DI NEBBIA", {
             { O1WAVE, .05f }, { O2WAVE, .2f }, { O2FINE, 9 }, { UNI, 3 }, { UDET, .3f },
@@ -92,7 +92,7 @@ inline const std::vector<Preset>& factoryPresets()
             { CUT, 2200 }, { RES, .45f }, { FENV, .1f }, { FKEY, .4f },
             { AA, 1.2f }, { AD, 2 }, { AS, .9f }, { AR, 3 }, { FA, 1 },
             { LSHAPE, 5 }, { LRATE, .25f }, { LCUT, .2f }, { LWAVE, .2f },
-            { CALORE, .3f }, { DERIVA, .35f }, { CHORUS, 2 }, { SPAZIO, .6f }, { SIZE, .8f }, { VOLUME, 0.763f } } },
+            { CALORE, .3f }, { DERIVA, .35f }, { CHORUS, 2 }, { SPAZIO, .6f }, { SIZE, .8f }, { VFENV, .3f }, { VATT, .3f }, { FVEL, 0.55f }, { VOLUME, 0.772f } } },
 
         { "MARE DI SAVONA", {
             { O1WAVE, .38f }, { O2WAVE, .2f }, { O2OCT, 1 }, { O2FINE, -5 }, { UNI, 3 }, { UDET, .25f },
@@ -102,7 +102,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, 1.5f }, { AD, 3 }, { AS, .85f }, { AR, 4 }, { FA, 2 }, { FD, 3 }, { FS, .5f },
             { MA, 2 }, { MD, 4 }, { MS, .6f },
             { LSHAPE, 5 }, { LRATE, .15f }, { LCUT, .3f }, { LFM, .6f }, { LWAVE, .3f },
-            { CALORE, .4f }, { DERIVA, .4f }, { CHORUS, 1 }, { SPAZIO, .5f }, { SIZE, .9f }, { VOLUME, 0.692f } } },
+            { CALORE, .4f }, { DERIVA, .4f }, { CHORUS, 1 }, { SPAZIO, .5f }, { SIZE, .9f }, { VFENV, .4f }, { VDRIVE, .25f }, { FVEL, 0.5f }, { VOLUME, 0.657f } } },
 
         { "ORGANO 91", {
             { UNI, 1 },
@@ -121,7 +121,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .05f }, { AD, 1 }, { AS, .85f }, { AR, .3f },
             { FA, .06f }, { FD, .5f }, { FS, .35f }, { FR, .3f },
             { LSHAPE, 1 }, { LRATE, 5 }, { LDELAY, .6f }, { LPITCH, .06f }, { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .6f }, { DERIVA, .25f }, { CHORUS, 1 }, { SPAZIO, .25f }, { SIZE, .5f }, { VOLUME, 0.665f } } },
+            { CALORE, .6f }, { DERIVA, .25f }, { CHORUS, 1 }, { SPAZIO, .25f }, { SIZE, .5f }, { VFENV, .65f }, { VRES, .2f }, { VDRIVE, .55f }, { VATT, .45f }, { VOLUME, 0.669f } } },
 
         { "STELLE DI ORIONE", {
             { O1WAVE, .18f }, { O2WAVE, .3f }, { O2OCT, 1 }, { O2FINE, 6 }, { UNI, 3 }, { UDET, .3f }, { USPREAD, 1 },
@@ -131,7 +131,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, 2 }, { AD, 3 }, { AS, .9f }, { AR, 6 }, { FA, 2 },
             { MA, 1.5f }, { MD, 4 }, { MS, .5f }, { MR, 4 },
             { LSHAPE, 1 }, { LRATE, .1f }, { LFM, .35f }, { LCUT, .1f }, { LWAVE, .2f },
-            { CALORE, .3f }, { DERIVA, .3f }, { CHORUS, 2 }, { SPAZIO, .65f }, { SIZE, 1 }, { VOLUME, 0.767f } } },
+            { CALORE, .3f }, { DERIVA, .3f }, { CHORUS, 2 }, { SPAZIO, .65f }, { SIZE, 1 }, { VFENV, .3f }, { VDRIVE, .2f }, { FVEL, 0.55f }, { VOLUME, 0.708f } } },
 
         { "LEAD MORBIDO", {
             { O1WAVE, .45f }, { O2WAVE, .7f }, { O2FINE, 9 }, { UNI, 1 },
@@ -140,7 +140,7 @@ inline const std::vector<Preset>& factoryPresets()
             { AA, .01f }, { AD, .8f }, { AS, .8f }, { AR, .35f }, { FA, .02f }, { FD, .6f }, { FS, .4f },
             { LSHAPE, 1 }, { LRATE, 5.5f }, { LDELAY, .5f }, { LPITCH, .12f }, { LCUT, 0 }, { LWAVE, 0 },
             { MODE, 1 }, { GLIDE, .12f },
-            { CALORE, .45f }, { DERIVA, .2f }, { CHORUS, 1 }, { SPAZIO, .25f }, { SIZE, .5f }, { VOLUME, 0.928f } } },
+            { CALORE, .45f }, { DERIVA, .2f }, { CHORUS, 1 }, { SPAZIO, .25f }, { SIZE, .5f }, { VFENV, .55f }, { VRES, .3f }, { VDRIVE, .45f }, { VATT, .3f }, { VOLUME, 0.912f } } },
 
         { "PLUCK DI VETRO", {
             { O1WAVE, .2f }, { UNI, 2 }, { UDET, .15f },
@@ -151,7 +151,7 @@ inline const std::vector<Preset>& factoryPresets()
             { FA, .001f }, { FD, .3f }, { FS, 0 }, { FR, .4f },
             { MA, .001f }, { MD, .25f }, { MS, 0 }, { MR, .3f }, { MVEL, .7f },
             { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .3f }, { DERIVA, .15f }, { CHORUS, 2 }, { SPAZIO, .35f }, { SIZE, .6f }, { VOLUME, 0.613f } } },
+            { CALORE, .3f }, { DERIVA, .15f }, { CHORUS, 2 }, { SPAZIO, .35f }, { SIZE, .6f }, { VFENV, .5f }, { VDRIVE, .35f }, { FVEL, 0.5f }, { VOLUME, 0.582f } } },
 
         { "PIANOFORTE 91", {
             { UNI, 1 }, { USPREAD, .6f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
@@ -165,14 +165,14 @@ inline const std::vector<Preset>& factoryPresets()
             { CUT, 12000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 }, { FVEL, 0 },
             { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, .25f }, { AVEL, .75f },
             { SPBRIGHT, .85f }, { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .45f }, { DERIVA, .08f }, { CHORUS, 1 }, { SPAZIO, .2f }, { SIZE, .5f }, { VOLUME, 0.546f } }, 1 },
+            { CALORE, .45f }, { DERIVA, .08f }, { CHORUS, 1 }, { SPAZIO, .2f }, { SIZE, .5f }, { VDRIVE, .6f }, { VOLUME, 0.521f } }, 1 },
 
         { "ANCIA ELETTRICA", {
             { UNI, 1 }, { USPREAD, .3f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
             { CUT, 9000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 }, { FVEL, 0 },
             { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, .2f }, { AVEL, .7f },
             { SPBRIGHT, .7f }, { LCUT, 0 }, { LWAVE, 0 },
-            { CALORE, .38f }, { DERIVA, .06f }, { CHORUS, 0 }, { SPAZIO, .2f }, { SIZE, .45f }, { VOLUME, 0.603f } }, 2 },
+            { CALORE, .38f }, { DERIVA, .06f }, { CHORUS, 0 }, { SPAZIO, .2f }, { SIZE, .45f }, { VDRIVE, .55f }, { VOLUME, 0.586f } }, 2 },
 
         { "CAMPANA DI VETRO", {
             { UNI, 1 }, { USPREAD, .8f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
@@ -181,7 +181,7 @@ inline const std::vector<Preset>& factoryPresets()
             { SPBRIGHT, .5f }, { LCUT, 0 }, { LWAVE, 0 },
             { CALORE, .2f }, { DERIVA, .1f }, { CHORUS, 2 }, { SPAZIO, .5f }, { SIZE, .85f }, { VOLUME, 0.556f } }, 3 },
 
-        { "INIZIALE", { { VOLUME, 0.700f } } },
+        { "INIZIALE", { { FVEL, .5f }, { VFENV, .4f }, { VDRIVE, .25f }, { VOLUME, 0.665f } } },
     };
     return list;
 }

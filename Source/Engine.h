@@ -211,6 +211,7 @@ public:
     void render (float* L, float* R, int n) noexcept;   // scrive (non somma)
     int activeVoices() const noexcept;
     int oversampling() const noexcept { return os; }
+    float lastVelocity = 0;           // dinamica dell'ultima nota, dopo la curva (per il pannello)
 
 private:
     double sr = 48000;

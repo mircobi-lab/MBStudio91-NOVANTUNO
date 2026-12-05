@@ -61,6 +61,7 @@ public:
     std::atomic<int> voicesPlaying { 0 };
     std::atomic<float> limiterGain { 1.f };            // 1 = il limitatore non interviene
     std::atomic<float> outputPeak { 0.f };
+    std::atomic<float> lastVelocity { 0.f };           // dinamica dell'ultima nota, dopo la curva del TOCCO
     std::function<void()> onProgramChanged;
 
 private:

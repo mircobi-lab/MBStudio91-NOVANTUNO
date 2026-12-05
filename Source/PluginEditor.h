@@ -31,7 +31,7 @@ private:
     {
         juce::String title;
         std::vector<Ctrl*> ctrls;
-        bool chart = false;          // schema dell'algoritmo FM
+        int chart = 0;               // 1 schema dell'algoritmo FM, 2 curva del TOCCO
         juce::Rectangle<int> bounds, chartArea;
         float units() const;
     };
@@ -41,6 +41,7 @@ private:
     Section& section (int row, const juce::String& title);
     void add (Section&, const char* id, const char* label);
     void paintAlgorithm (juce::Graphics&, juce::Rectangle<float>) const;
+    void paintTouch (juce::Graphics&, juce::Rectangle<float>) const;
 
     NovantunoProcessor& proc;
     mbstudio::ui::HardwareLookAndFeel lnf;
@@ -49,14 +50,14 @@ private:
     juce::TextButton prevButton { "<" }, nextButton { ">" }, panicButton { "PANIC" }, imitatorButton { "IMITATOR" };
     ImitatorPanel imitator;
     juce::OwnedArray<Ctrl> ctrls;
-    std::vector<Section> rows[4];
+    std::vector<Section> rows[5];
     juce::MidiKeyboardComponent keyboard;
     mbstudio::midi::MidiControls midiButtons;
     mbstudio::midi::MidiLearnOverlay midiOverlay;
 
     juce::Rectangle<int> header;
     int panicFlash = 0, lastVoices = -1, lastAlg = -1;
-    float lastLimit = 1.f, lastPeak = 0.f;
+    float lastLimit = 1.f, lastPeak = 0.f, lastVel = 0.f, lastCurve = -1.f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NovantunoEditor)
 };

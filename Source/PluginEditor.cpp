@@ -6,7 +6,7 @@ namespace C = mbstudio::ui::colours;
 
 namespace
 {
-constexpr int W = 1280, H = 780;
+constexpr int W = 1280, H = 900;
 
 // schema degli algoritmi FM (stesso ordine di Engine.cpp): modulatori di ogni operatore e portanti
 struct AlgShape { uint8_t mod[4]; uint8_t car; };
@@ -100,7 +100,7 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     // riga 1: sorgenti
     { auto& s = section (0, "VCO 1");  add (s, "o1w", "ONDA"); add (s, "o1oct", "OTTAVA"); }
     { auto& s = section (0, "VCO 2");  add (s, "o2w", "ONDA"); add (s, "o2oct", "OTTAVA"); add (s, "o2semi", "SEMITONI"); add (s, "o2fine", "FINE"); }
-    { auto& s = section (0, "FM");     s.chart = true; add (s, "fmalg", "ALGORITMO"); add (s, "fmfb", "FEEDBACK"); add (s, "fmoct", "OTTAVA"); }
+    { auto& s = section (0, "FM");     s.chart = 1; add (s, "fmalg", "ALGORITMO"); add (s, "fmfb", "FEEDBACK"); add (s, "fmoct", "OTTAVA"); }
     { auto& s = section (0, "OPERATORI");
       add (s, "r1", "RAPP 1"); add (s, "l1", "LIV 1"); add (s, "r2", "RAPP 2"); add (s, "l2", "LIV 2");
       add (s, "r3", "RAPP 3"); add (s, "l3", "LIV 3"); add (s, "r4", "RAPP 4"); add (s, "l4", "LIV 4"); }
@@ -108,14 +108,14 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     { auto& s = section (1, "MIXER");  add (s, "mvco1", "VCO 1"); add (s, "mvco2", "VCO 2"); add (s, "mfm", "FM"); add (s, "mspec", "SPECTRUM");
                                        add (s, "msub", "SUB"); add (s, "mnoise", "RUMORE"); }
     { auto& s = section (1, "FILTRO"); add (s, "hpf", "PASSA-ALTO"); add (s, "cut", "TAGLIO"); add (s, "res", "RISONANZA");
-                                       add (s, "fenv", "INVILUPPO"); add (s, "fkey", "TASTIERA"); add (s, "fvel", "DINAMICA"); }
+                                       add (s, "fenv", "INVILUPPO"); add (s, "fkey", "TASTIERA"); }
     { auto& s = section (1, "91");     add (s, "calore", "CALORE"); add (s, "deriva", "DERIVA"); }
     { auto& s = section (1, "SPETTRO"); add (s, "uni", "STRATI"); add (s, "udet", "DETUNE"); add (s, "uspread", "APERTURA"); }
     // riga 3: inviluppi
-    { auto& s = section (2, "INVILUPPO AMPIEZZA"); add (s, "aa", "A"); add (s, "ad", "D"); add (s, "as", "S"); add (s, "ar", "R"); add (s, "avel", "DINAMICA"); }
+    { auto& s = section (2, "INVILUPPO AMPIEZZA"); add (s, "aa", "A"); add (s, "ad", "D"); add (s, "as", "S"); add (s, "ar", "R"); }
     { auto& s = section (2, "INVILUPPO FILTRO");   add (s, "fa", "A"); add (s, "fd", "D"); add (s, "fs", "S"); add (s, "fr", "R"); }
-    { auto& s = section (2, "INVILUPPO FM");       add (s, "ma", "A"); add (s, "md", "D"); add (s, "ms", "S"); add (s, "mr", "R"); add (s, "mvel", "DINAMICA"); }
-    { auto& s = section (2, "SPECTRUM");           add (s, "spbright", "BRILLANZA"); add (s, "spdecay", "DURATA"); add (s, "spinh", "INARMONIA");
+    { auto& s = section (2, "INVILUPPO FM");       add (s, "ma", "A"); add (s, "md", "D"); add (s, "ms", "S"); add (s, "mr", "R"); }
+    { auto& s = section (2, "SPECTRUM");           add (s, "spdecay", "DURATA"); add (s, "spinh", "INARMONIA");
                                                    add (s, "spnoise", "RUMORE"); add (s, "spform", "FORMANTI"); }
     // riga 4: modulazione, voce, effetti, uscita
     { auto& s = section (3, "LFO");     add (s, "lshape", "FORMA"); add (s, "lrate", "VELOCITÀ"); add (s, "ldelay", "RITARDO");
@@ -123,6 +123,11 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     { auto& s = section (3, "VOCE");    add (s, "mode", "MODO"); add (s, "glide", "GLIDE"); add (s, "bend", "BEND"); }
     { auto& s = section (3, "EFFETTI"); add (s, "chorus", "CHORUS"); add (s, "spazio", "SPAZIO"); add (s, "size", "AMPIEZZA"); }
     { auto& s = section (3, "USCITA");  add (s, "bassmono", "BASSI MONO"); add (s, "volume", "VOLUME"); }
+    // riga 5: il TOCCO, tutto quello che cambia con la forza del tasto
+    { auto& s = section (4, "TOCCO");   s.chart = 2;
+      add (s, "vcurve", "CURVA"); add (s, "avel", "> VOLUME"); add (s, "fvel", "> TAGLIO"); add (s, "vfenv", "> INVILUPPO");
+      add (s, "vres", "> RISONANZA"); add (s, "vdrive", "> CALORE"); add (s, "vatt", "> ATTACCO"); add (s, "mvel", "> FM");
+      add (s, "spbright", "> SPECTRUM"); }
 
     addChildComponent (imitator);        // sopra le sezioni, si apre con il tasto IMITATOR
     keyboard.setKeyWidth (18.f);
@@ -176,6 +181,8 @@ void NovantunoEditor::timerCallback()
     if (alg != lastAlg) { lastAlg = alg; rp = true; }
     const float lim = proc.limiterGain.load(), pk = proc.outputPeak.load();
     if (std::abs (lim - lastLimit) > .01f || std::abs (pk - lastPeak) > .02f) { lastLimit = lim; lastPeak = pk; rp = true; }
+    const float vel = proc.lastVelocity.load(), curve = proc.state.getRawParameterValue ("vcurve")->load();
+    if (std::abs (vel - lastVel) > .005f || std::abs (curve - lastCurve) > .005f) { lastVel = vel; lastCurve = curve; rp = true; }
     if (panicFlash > 0) { --panicFlash; panicButton.setToggleState (panicFlash > 0, juce::dontSendNotification); rp = true; }
     if (rp) repaint();
 }
@@ -205,8 +212,8 @@ void NovantunoEditor::resized()
     r.removeFromBottom (10);
 
     imitator.setBounds (r.withTrimmedBottom (4));
-    const int rowH = r.getHeight() / 4;
-    for (int row = 0; row < 4; ++row)
+    const int rowH = r.getHeight() / 5;
+    for (int row = 0; row < 5; ++row)
     {
         auto line = r.removeFromTop (rowH);
         float total = 0;
@@ -290,6 +297,34 @@ void NovantunoEditor::paintAlgorithm (juce::Graphics& g, juce::Rectangle<float> 
     }
 }
 
+void NovantunoEditor::paintTouch (juce::Graphics& g, juce::Rectangle<float> area) const
+{
+    ui::paintRecess (g, area);
+    auto in = area.reduced (10.f, 8.f);
+    in.removeFromBottom (14.f);
+    const float ex = .8f * std::exp2 ((lastCurve - .5f) * 3.f);      // stessa curva del motore
+    juce::Path p;
+    for (int i = 0; i <= 40; ++i)
+    {
+        const float x = (float) i / 40.f, y = std::pow (x, ex);
+        const juce::Point<float> pt (in.getX() + x * in.getWidth(), in.getBottom() - y * in.getHeight());
+        if (i == 0) p.startNewSubPath (pt); else p.lineTo (pt);
+    }
+    g.setColour (C::engrave);
+    g.drawLine (in.getX(), in.getBottom(), in.getRight(), in.getY(), 1.f);
+    g.setColour (C::ledGreen);
+    g.strokePath (p, juce::PathStrokeType (1.8f));
+    if (lastVel > 0.f)
+    {
+        const float x = std::pow (lastVel, 1.f / ex);              // dove sta sul tasto la dinamica dell'ultima nota
+        ui::paintLed (g, { in.getX() + x * in.getWidth(), in.getBottom() - lastVel * in.getHeight() }, 4.f, C::ledAmber, 1.f);
+    }
+    g.setColour (C::printDim);
+    g.setFont (ui::Fonts::label (13.f));
+    g.drawText ("PIANO", juce::Rectangle<float> (in.getX(), in.getBottom() + 1.f, 60.f, 13.f), juce::Justification::left, false);
+    g.drawText ("FORTE", juce::Rectangle<float> (in.getRight() - 60.f, in.getBottom() + 1.f, 60.f, 13.f), juce::Justification::right, false);
+}
+
 void NovantunoEditor::paint (juce::Graphics& g)
 {
     const float sc = (float) getWidth() / (float) W;
@@ -315,7 +350,8 @@ void NovantunoEditor::paint (juce::Graphics& g)
             auto f = s.bounds.toFloat();
             ui::paintEngravedLine (g, f.getTopLeft(), f.getTopRight());
             ui::paintChip (g, juce::Rectangle<float> (f.getX(), f.getY() + 5.f, ui::chipWidth (s.title, 15.f), 15.f), s.title);
-            if (s.chart) paintAlgorithm (g, s.chartArea.toFloat());
+            if (s.chart == 1) paintAlgorithm (g, s.chartArea.toFloat());
+            if (s.chart == 2) paintTouch (g, s.chartArea.toFloat());
             for (auto* c : s.ctrls)
             {
                 auto b = c->comp().getBounds().toFloat();

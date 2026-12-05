@@ -93,6 +93,7 @@ void NovantunoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     limiterGain = limiter.reduction();
     outputPeak = juce::jmax (buffer.getMagnitude (0, 0, n), buffer.getMagnitude (1, 0, n));
     voicesPlaying = engine.activeVoices();
+    lastVelocity = engine.lastVelocity;
 }
 
 void NovantunoProcessor::handleAsyncUpdate()

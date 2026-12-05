@@ -20,6 +20,8 @@ enum P
     HPF, CUT, RES, FENV, FKEY, FVEL,
     // INVILUPPI: ampiezza, filtro, FM
     AA, AD, AS, AR, AVEL, FA, FD, FS, FR, MA, MD, MS, MR, MVEL,
+    // TOCCO: cosa cambia con la forza del tasto
+    VCURVE, VFENV, VRES, VDRIVE, VATT,
     // LFO
     LSHAPE, LRATE, LDELAY, LPITCH, LCUT, LFM, LWAVE,
     // SPETTRO (unisono) e carattere 91
@@ -98,6 +100,12 @@ inline const std::array<ParamDef, COUNT>& paramDefs()
         { MS, "ms", "FM Sustain", Kind::flt, 0, 1, .5f, 0, "%", nullptr },
         { MR, "mr", "FM Release", Kind::flt, .005f, 15, .8f, 1.2f, "s", nullptr },
         { MVEL, "mvel", "FM Velocity", Kind::flt, 0, 1, .5f, 0, "%", nullptr },
+
+        { VCURVE, "vcurve", "Velocity Curve",        Kind::flt, 0, 1, .5f, 0, "%", nullptr },
+        { VFENV,  "vfenv",  "Velocity > Filter Env", Kind::flt, 0, 1, 0, 0, "%", nullptr },
+        { VRES,   "vres",   "Velocity > Resonance",  Kind::flt, 0, 1, 0, 0, "%", nullptr },
+        { VDRIVE, "vdrive", "Velocity > Calore",     Kind::flt, 0, 1, 0, 0, "%", nullptr },
+        { VATT,   "vatt",   "Velocity > Attack",     Kind::flt, 0, 1, 0, 0, "%", nullptr },
 
         { LSHAPE, "lshape", "LFO Shape",   Kind::choice, 0, 5, 1, 0, "", "TRI|SINE|SAW|SQUARE|S&H|DERIVA" },
         { LRATE,  "lrate",  "LFO Rate",    Kind::flt, .02f, 20, .6f, 2, "hz", nullptr },

@@ -6,6 +6,7 @@
 #include "../Source/Imitator.h"
 #include <cmath>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 using namespace n91;
@@ -139,7 +140,29 @@ int main()
         check (e.activeVoices() == 0, "MONO: nessuna voce appesa dopo il rilascio", e.activeVoices());
     }
 
-    // 6. IMITATOR: il pianoforte di fabbrica suonato in C4 torna indietro con l'inarmonicita' giusta
+    // 6. TOCCO: suonando forte gli alti crescono piu' del volume (il suono si apre e si inasprisce)
+    {
+        auto bright = [&] (const char* name, float vel)
+        {
+            Values v; for (auto& p : presets) if (std::string (p.name) == name) v = presetValues (p);
+            v[CHORUS] = 0; v[SPAZIO] = 0;
+            Engine e; e.prepare (48000); e.setValues (v);
+            e.noteOn (v[MODE] > .5f ? 36 : 57, vel);
+            std::vector<float> L (48128), R (48128);
+            for (int b = 0; b < 48000; b += 256) e.render (L.data() + b, R.data() + b, 256);
+            int fr; auto f = melFeatures (L.data() + 2400, 24000, 48000, fr);
+            const int hb = melBandBelow (1500.f);
+            double lo = 0, hi = 0;
+            for (int k = 0; k < fr; ++k) for (int b = 0; b < 40; ++b) { const double e2 = std::pow (10.0, f[(size_t) (k * 40 + b)] / 10.0); (b >= hb ? hi : lo) += e2; }
+            return 10 * std::log10 (hi / lo);
+        };
+        const double bass = bright ("BASSO PROFONDO", 1.f) - bright ("BASSO PROFONDO", .25f);
+        const double pad = bright ("VELLUTO 91", 1.f) - bright ("VELLUTO 91", .25f);
+        check (bass > 10.0, "TOCCO: BASSO PROFONDO, alti forte meno piano (dB, sopra 10)", bass);
+        check (pad > 1.5, "TOCCO: VELLUTO 91, alti forte meno piano (dB, sopra 1,5)", pad);
+    }
+
+    // 7. IMITATOR: il pianoforte di fabbrica suonato in C4 torna indietro con l'inarmonicita' giusta
     {
         Values v; for (auto& p : presets) if (p.imprint == 0) v = presetValues (p);
         auto y = renderNote (v, &factoryImprints()[0], 60, 3.5f, 3.f);
