@@ -1,0 +1,141 @@
+// NOVANTUNO - prove automatiche del motore (girano su GitHub a ogni aggiornamento).
+// Esce con 1 se una prova non passa.
+#include "../Source/Engine.h"
+#include "../Source/Presets.h"
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+using namespace n91;
+static int failures = 0;
+static void check (bool ok, const char* what, double value)
+{
+    std::printf ("%s  %-58s %9.2f\n", ok ? "ok  " : "NO  ", what, value);
+    if (! ok) ++failures;
+}
+
+static double bh (int i, int N) { const double x = 2 * M_PI * i / N; return .35875 - .48829 * std::cos (x) + .14128 * std::cos (2 * x) - .01168 * std::cos (3 * x); }
+
+// energia fuori dalle armoniche rispetto alle armoniche, in dB (nota tenuta)
+static double aliasing (Values v, int note, int sr)
+{
+    Engine e; e.prepare (sr); e.setValues (v); e.noteOn (note, 1.f);
+    const int N = 1 << 15; std::vector<float> L (N), R (N);
+    for (int i = 0; i < 8; ++i) e.render (L.data(), R.data(), 4096);
+    e.render (L.data(), R.data(), N);
+    const double f0 = 440.0 * std::pow (2.0, (note - 69) / 12.0);
+    double tot = 0; for (int i = 0; i < N; ++i) { const double x = L[i] * bh (i, N); tot += x * x; }
+    double harm = 0;
+    for (int h = 1; h * f0 < sr / 2.0; ++h)
+        for (int d = -6; d <= 6; ++d)
+        {
+            const double k = std::round (h * f0 * N / sr) + d; double re = 0, im = 0;
+            for (int i = 0; i < N; ++i) { const double x = L[i] * bh (i, N); re += x * std::cos (2 * M_PI * k * i / N); im -= x * std::sin (2 * M_PI * k * i / N); }
+            harm += (re * re + im * im) * 2.0 / N;
+        }
+    return 10 * std::log10 (std::max (1e-20, (tot - harm) / harm));
+}
+
+int main()
+{
+    const auto& presets = factoryPresets();
+
+    // 1. tutti i preset a tre frequenze: niente valori non validi, picco sotto 0 dBFS, livello vicino al riferimento
+    for (int sr : { 44100, 48000, 96000 })
+    {
+        int bad = 0; double worstPeak = 0, worstLevel = 0;
+        for (auto& p : presets)
+        {
+            Engine e; e.prepare (sr);
+            const auto v = presetValues (p);
+            e.setValues (v);
+            const bool mono = v[MODE] > .5f;
+            const int chord[4] = { 48, 55, 60, 64 };
+            if (mono) e.noteOn (36, .8f); else for (int k : chord) e.noteOn (k, .8f);
+            std::vector<float> L (256), R (256);
+            double pk = 0, sq = 0; long cnt = 0;
+            const int blocks = (int) (4.0 * sr / 256);
+            for (int b = 0; b < blocks + (int) (3.0 * sr / 256); ++b)
+            {
+                if (b == blocks) { if (mono) e.noteOff (36); else for (int k : chord) e.noteOff (k); }
+                e.render (L.data(), R.data(), 256);
+                for (int i = 0; i < 256; ++i)
+                {
+                    if (! std::isfinite (L[i]) || ! std::isfinite (R[i])) ++bad;
+                    pk = std::max (pk, (double) std::max (std::fabs (L[i]), std::fabs (R[i])));
+                    if (b > blocks / 4 && b < blocks) { sq += .5 * (L[i] * L[i] + R[i] * R[i]); ++cnt; }
+                }
+            }
+            worstPeak = std::max (worstPeak, pk);
+            const double rms = 10 * std::log10 (sq / std::max (1L, cnt) + 1e-20);
+            const bool percussive = v[AS] < .05f;
+            if (! percussive) worstLevel = std::max (worstLevel, std::fabs (rms + 18.0));
+        }
+        char t[120];
+        std::snprintf (t, sizeof t, "%d Hz: valori non validi", sr);                       check (bad == 0, t, bad);
+        std::snprintf (t, sizeof t, "%d Hz: picco massimo dei preset (dBFS, sotto -1)", sr); check (20 * std::log10 (worstPeak) < -1.0, t, 20 * std::log10 (worstPeak));
+        if (sr == 48000) { std::snprintf (t, sizeof t, "%d Hz: scarto massimo da -18 dBFS RMS (dB, entro 1)", sr); check (worstLevel < 1.0, t, worstLevel); }
+    }
+
+    // 2. aliasing: sega singola, filtro aperto
+    {
+        Values v = defaultValues();
+        v[UNI] = 1; v[DERIVA] = 0; v[CHORUS] = 0; v[SPAZIO] = 0; v[CUT] = 18000; v[FENV] = 0; v[FKEY] = 0; v[LCUT] = 0; v[LWAVE] = 0;
+        v[MVCO2] = 0; v[MSUB] = 0; v[MFM] = 0; v[MVCO1] = .8f; v[O1WAVE] = .34f; v[RES] = 0; v[AS] = 1; v[AA] = .001f; v[CALORE] = .4f;
+        check (aliasing (v, 72, 48000) < -55, "aliasing sega C5, CALORE 40% (dB, sotto -55)", aliasing (v, 72, 48000));
+        check (aliasing (v, 96, 48000) < -48, "aliasing sega C7, CALORE 40% (dB, sotto -48)", aliasing (v, 96, 48000));
+        check (aliasing (v, 72, 44100) < -55, "aliasing sega C5 a 44,1 kHz (dB, sotto -55)", aliasing (v, 72, 44100));
+    }
+
+    // 3. furto di voce: 16 note su 10 voci con 4 strati, niente salti bruschi
+    {
+        Engine e; e.prepare (48000);
+        auto v = presetValues (presets[1]); v[UNI] = 4; e.setValues (v);
+        std::vector<float> L (128), R (128); float prev = 0; double jump = 0;
+        for (int b = 0; b < 48000 * 6 / 128; ++b)
+        {
+            if (b % 40 == 0) e.noteOn (40 + (b / 40 * 7) % 40, .9f);
+            if (b % 40 == 30) e.noteOff (40 + ((b / 40 - 3) * 7) % 40);
+            e.render (L.data(), R.data(), 128);
+            for (float x : L) { jump = std::max (jump, (double) std::fabs (x - prev)); prev = x; }
+        }
+        check (jump < .05, "furto di voce: salto massimo tra due campioni (sotto 0,05)", jump);
+        e.panic(); e.render (L.data(), R.data(), 128);
+        float m = 0; for (float x : L) m = std::max (m, std::fabs (x));
+        check (m == 0.f && e.activeVoices() == 0, "PANIC: silenzio immediato e nessuna voce", m);
+    }
+
+    // 4. bassi mono: sotto i 60 Hz il lato stereo deve sparire con BASSI MONO a 150 Hz
+    {
+        Engine e; e.prepare (48000);
+        auto v = presetValues (presets[0]); v[BASSMONO] = 3; v[SPAZIO] = 0; v[CHORUS] = 0; e.setValues (v);
+        e.noteOn (24, 1.f); e.noteOn (36, 1.f);
+        std::vector<float> L (256), R (256); double s = 0, m = 0, lS = 0, lM = 0;
+        const double c = 1 - std::exp (-2 * M_PI * 60.0 / 48000);
+        for (int b = 0; b < 48000 * 3 / 256; ++b)
+        {
+            e.render (L.data(), R.data(), 256);
+            for (int i = 0; i < 256; ++i)
+            {
+                lS += ((L[i] - R[i]) * .5 - lS) * c; lM += ((L[i] + R[i]) * .5 - lM) * c;
+                if (b > 50) { s += lS * lS; m += lM * lM; }
+            }
+        }
+        check (10 * std::log10 (s / m) < -25, "bassi mono 150 Hz: lato/centro sotto 60 Hz (dB, sotto -25)", 10 * std::log10 (s / m));
+    }
+
+    // 5. modo MONO: legato senza nuove voci, rilascio pulito
+    {
+        Engine e; e.prepare (48000);
+        e.setValues (presetValues (presets[3]));
+        std::vector<float> L (256), R (256);
+        e.noteOn (36, .8f); e.render (L.data(), R.data(), 256);
+        e.noteOn (43, .8f); e.render (L.data(), R.data(), 256);
+        e.noteOff (43); e.noteOff (36);
+        for (int b = 0; b < 200; ++b) e.render (L.data(), R.data(), 256);
+        check (e.activeVoices() == 0, "MONO: nessuna voce appesa dopo il rilascio", e.activeVoices());
+    }
+
+    std::printf ("%s\n", failures == 0 ? "tutte le prove superate" : "PROVE NON SUPERATE");
+    return failures == 0 ? 0 : 1;
+}
