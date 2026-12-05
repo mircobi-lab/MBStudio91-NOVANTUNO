@@ -125,8 +125,11 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
 
     addAndMakeVisible (midiOverlay);     // per ultimo: sopra a tutto
 
-    proc.onProgramChanged = [this] { juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<NovantunoEditor> (this)]
-                                                                     { if (sp) sp->refreshPresetBox(); }); };
+    proc.onProgramChanged = [this]
+    {
+        juce::Component::SafePointer<NovantunoEditor> safe (this);
+        juce::MessageManager::callAsync ([safe] { if (safe != nullptr) safe->refreshPresetBox(); });
+    };
     refreshPresetBox();
     setResizable (true, true);
     setResizeLimits (W * 3 / 4, H * 3 / 4, W * 3 / 2, H * 3 / 2);
