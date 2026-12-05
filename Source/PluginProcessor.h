@@ -6,12 +6,13 @@
 #include "Params.h"
 #include "Limiter.h"
 #include "MBStudioMidi.h"
+#include "Imitator.h"
 
 class NovantunoProcessor : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
     NovantunoProcessor();
-    ~NovantunoProcessor() override = default;
+    ~NovantunoProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -37,6 +38,23 @@ public:
 
     void requestPanic() noexcept { panicRequested = true; }
 
+    // ---- IMITATOR (tutto sul thread dei messaggi, il calcolo su un thread a parte)
+    struct LoadedSound { juce::String name; n91::Sound sound; };
+    juce::String loadSounds (const juce::Array<juce::File>&);      // vuota se tutto bene
+    const std::vector<LoadedSound>& getLoadedSounds() const { return loaded; }
+    void clearSounds();
+    bool startImitation();
+    void cancelImitation();
+    bool isImitating() const;
+    n91::Progress imitationProgress;
+    const n91::ImitateResult* imitationResult() const { return resultReady ? &result : nullptr; }
+    void applyImitation (bool spectrum);
+    void toggleAudition();                                          // ascolta le registrazioni caricate
+    bool isAuditioning() const { return auditionOn.load(); }
+    const n91::Imprint* currentImprint() const { return imprint.load(); }
+    juce::String imprintName() const;
+    juce::String customLabel;     // nome mostrato al posto del preset dopo un'imitazione
+
     juce::AudioProcessorValueTreeState state;
     mbstudio::midi::MidiMapper midiMap;               // MIDI Learn e profili controller
     juce::MidiKeyboardState keyboardState;
@@ -47,6 +65,25 @@ public:
 
 private:
     void handleAsyncUpdate() override;
+    void setUserImprint (const n91::Imprint&);
+    void renderAudition (juce::AudioBuffer<float>&, int n);
+
+    class ImitationJob;
+    std::unique_ptr<ImitationJob> job;
+    std::vector<LoadedSound> loaded;
+    n91::ImitateResult result;
+    std::atomic<bool> resultReady { false };
+
+    // impronta in uso: di fabbrica (statica) o dell'utente (in userImprints, mai liberata mentre il plugin vive)
+    std::atomic<const n91::Imprint*> imprint { nullptr };
+    std::vector<std::unique_ptr<n91::Imprint>> userImprints;
+    bool imprintIsUser = false;
+
+    // ascolto delle registrazioni: una dopo l'altra, ricampionate alla frequenza dell'host
+    juce::SpinLock auditionLock;
+    std::vector<float> auditionData;
+    double auditionRate = 48000, hostRate = 48000, auditionPos = 0;
+    std::atomic<bool> auditionOn { false };
 
     n91::ParamReader reader;
     n91::Values values = n91::defaultValues();

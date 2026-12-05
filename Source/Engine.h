@@ -9,6 +9,7 @@
 // con ingresso filtrato sotto i 180 Hz), bassi in mono, blocco della continua e volume.
 #pragma once
 #include "Patch.h"
+#include "Imprint.h"
 #include <cstdint>
 #include <vector>
 
@@ -76,6 +77,27 @@ struct DelayLine
 };
 }
 
+// ------------------------------------------------------------------------------------------------ SPECTRUM
+// risintesi additiva dell'impronta: un oscillatore a rotazione per armonica, guadagni a passo di controllo
+struct SpecVoice
+{
+    int n = 0;
+    float ratio[maxPartials] {}, amp[maxPartials] {}, w[maxPartials] {};
+    float ramp[maxPartials] {}, rampInc[maxPartials] {};
+    float e1[maxPartials] {}, e2[maxPartials] {}, d1[maxPartials] {}, d2[maxPartials] {};
+    float c[maxPartials] {}, s[maxPartials] {}, cw[maxPartials] {}, sw[maxPartials] {};
+    float g[maxPartials] {}, gStep[maxPartials] {}, pl[maxPartials] {}, pr[maxPartials] {};
+    float bPh[maxPartials] {}, bInc[maxPartials] {}, bR[maxPartials] {};      // battimenti
+    float lastPitch = -1000;
+    float noiseLevel = 0, noiseEnv = 0, noiseMul = 1, breath = 0, noiseG = .1f;
+    float level = 1, ampSum = 1;            // livello attuale delle armoniche rispetto all'inizio (per il fiato)
+    float vibRate = 0, vibCents = 0;
+    double vibPh = 0;
+
+    void prepare (const Imprint&, int note, float vel, const Values&, double sr, uint32_t seed) noexcept;
+    void control (float pitchSemis, double sr, int step) noexcept;
+};
+
 // ------------------------------------------------------------------------------------------------ voce
 struct Layer           // uno strato di unisono
 {
@@ -103,6 +125,7 @@ public:
     uint64_t age = 0;
 
     void start (int note, float vel, const Values&, const Shared&, float glideFrom, bool resetPhase, uint32_t seed);
+    const Imprint* imprint = nullptr;     // impronta per lo strato SPECTRUM (letta solo all'inizio della nota)
     void legatoTo (int note, float vel);
     void release() noexcept { gate = false; aenv.gateOff(); fenv.gateOff(); menv.gateOff(); }
     void kill() noexcept;
@@ -119,6 +142,8 @@ public:
 
 private:
     Layer layer[4];
+    SpecVoice spec;
+    dsp::Svf noiseBp;
     int layers = 1;
     dsp::Envelope aenv, fenv, menv;
     dsp::Ladder ladL, ladR;
@@ -172,8 +197,9 @@ public:
     static constexpr int numVoices = 10;
     static constexpr int maxChunk = 64;     // campioni dell'host per passo interno
 
-    void prepare (double sampleRate);
+    void prepare (double sampleRate, bool allowOversampling = true);   // false: piu' veloce (ricerca dell'IMITATOR)
     void setValues (const Values& v) noexcept { vals = v; }
+    void setImprint (const Imprint* im) noexcept { imprint = im; }   // l'oggetto deve restare valido finche' il motore lo usa
     void noteOn (int note, float velocity) noexcept;
     void noteOff (int note) noexcept;
     void sustain (bool down) noexcept;
@@ -190,6 +216,7 @@ private:
     double sr = 48000;
     int os = 2;
     Values vals = defaultValues();
+    const Imprint* imprint = nullptr;
     Shared shared;
     Voice voices[numVoices];
     uint64_t counter = 0;

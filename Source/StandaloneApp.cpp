@@ -56,16 +56,27 @@ public:
         auto* proc = dynamic_cast<NovantunoProcessor*> (mainWindow->getAudioProcessor());
         if (proc == nullptr) return;
         juce::String shot;
-        for (int i = 0; i + 1 < args.size(); ++i)
+        int delay = 1500;
+        juce::Array<juce::File> imitate;
+        bool openImitator = false;
+        for (int i = 0; i < args.size(); ++i)
         {
-            const auto a = args[i], v = args[i + 1].unquoted();
+            const auto a = args[i], v = i + 1 < args.size() ? args[i + 1].unquoted() : juce::String();
+            if (a == "--open-imitator") openImitator = true;
+            if (i + 1 >= args.size()) continue;
             if (a == "--program") proc->setCurrentProgram (v.getIntValue() - 1);
             else if (a == "--shot") shot = v;
+            else if (a == "--shot-delay") delay = v.getIntValue();
+            else if (a == "--imitate") { imitate.add (juce::File (v)); openImitator = true; }
             else if (a == "--profile") proc->midiMap.applyProfile (v.getIntValue());
             else if (a == "--learn") proc->midiMap.setLearnMode (true);
         }
+        // prova dell'IMITATOR: carica i suoni, apre la finestra e avvia l'imitazione
+        if (! imitate.isEmpty()) { proc->loadSounds (imitate); proc->startImitation(); }
+        if (openImitator)
+            if (auto* ed = dynamic_cast<NovantunoEditor*> (mainWindow->getAudioProcessor()->getActiveEditor())) ed->openImitator();
         if (shot.isNotEmpty())
-            juce::Timer::callAfterDelay (1500, [this, shot]
+            juce::Timer::callAfterDelay (delay, [this, shot]
             {
                 if (auto* ed = mainWindow->getAudioProcessor()->getActiveEditor())
                 {

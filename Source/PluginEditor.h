@@ -5,6 +5,7 @@
 #include "MBStudioLookAndFeel.h"
 #include "MBStudioAccess.h"
 #include "MBStudioMidi.h"
+#include "ImitatorPanel.h"
 
 class NovantunoEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -13,6 +14,7 @@ public:
     ~NovantunoEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+    void openImitator() { imitatorButton.setToggleState (true, juce::dontSendNotification); imitator.setVisible (true); }
 
 private:
     struct Ctrl
@@ -44,7 +46,8 @@ private:
     mbstudio::ui::HardwareLookAndFeel lnf;
 
     juce::ComboBox presetBox;
-    juce::TextButton prevButton { "<" }, nextButton { ">" }, panicButton { "PANIC" };
+    juce::TextButton prevButton { "<" }, nextButton { ">" }, panicButton { "PANIC" }, imitatorButton { "IMITATOR" };
+    ImitatorPanel imitator;
     juce::OwnedArray<Ctrl> ctrls;
     std::vector<Section> rows[4];
     juce::MidiKeyboardComponent keyboard;

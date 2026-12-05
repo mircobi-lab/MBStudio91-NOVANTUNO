@@ -153,6 +153,34 @@ inline const std::vector<Preset>& factoryPresets()
             { LCUT, 0 }, { LWAVE, 0 },
             { CALORE, .3f }, { DERIVA, .15f }, { CHORUS, 2 }, { SPAZIO, .35f }, { SIZE, .6f }, { VOLUME, 0.613f } } },
 
+        { "PIANOFORTE 91", {
+            { UNI, 1 }, { USPREAD, .6f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
+            { HPF, 30 }, { CUT, 16000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 }, { FVEL, 0 },
+            { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, .35f }, { AVEL, .7f },
+            { SPBRIGHT, .6f }, { LCUT, 0 }, { LWAVE, 0 },
+            { CALORE, .12f }, { DERIVA, .05f }, { CHORUS, 0 }, { SPAZIO, .25f }, { SIZE, .55f }, { BASSMONO, 1 }, { VOLUME, 0.617f } }, 0 },
+
+        { "LAMELLA ELETTRICA", {
+            { UNI, 1 }, { USPREAD, .5f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
+            { CUT, 12000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 }, { FVEL, 0 },
+            { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, .25f }, { AVEL, .75f },
+            { SPBRIGHT, .85f }, { LCUT, 0 }, { LWAVE, 0 },
+            { CALORE, .45f }, { DERIVA, .08f }, { CHORUS, 1 }, { SPAZIO, .2f }, { SIZE, .5f }, { VOLUME, 0.546f } }, 1 },
+
+        { "ANCIA ELETTRICA", {
+            { UNI, 1 }, { USPREAD, .3f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
+            { CUT, 9000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 }, { FVEL, 0 },
+            { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, .2f }, { AVEL, .7f },
+            { SPBRIGHT, .7f }, { LCUT, 0 }, { LWAVE, 0 },
+            { CALORE, .38f }, { DERIVA, .06f }, { CHORUS, 0 }, { SPAZIO, .2f }, { SIZE, .45f }, { VOLUME, 0.603f } }, 2 },
+
+        { "CAMPANA DI VETRO", {
+            { UNI, 1 }, { USPREAD, .8f }, { MVCO1, 0 }, { MVCO2, 0 }, { MFM, 0 }, { MSUB, 0 }, { MSPEC, 1 },
+            { CUT, 14000 }, { RES, 0 }, { FENV, 0 }, { FKEY, 0 },
+            { AA, .001f }, { AD, 10 }, { AS, 1 }, { AR, 3 }, { AVEL, .6f },
+            { SPBRIGHT, .5f }, { LCUT, 0 }, { LWAVE, 0 },
+            { CALORE, .2f }, { DERIVA, .1f }, { CHORUS, 2 }, { SPAZIO, .5f }, { SIZE, .85f }, { VOLUME, 0.556f } }, 3 },
+
         { "INIZIALE", { { VOLUME, 0.700f } } },
     };
     return list;

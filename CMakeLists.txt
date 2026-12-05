@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 # MBStudio91 NOVANTUNO - synth ibrido: VCO analogici (da MuMU), FM a 4 operatori (da OTTO),
 # chorus (da Giovane6) e carattere 91. VST3 / AU / Standalone. Motore scritto da zero.
-project(NOVANTUNO VERSION 0.1.0 LANGUAGES C CXX)
+project(NOVANTUNO VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,13 +18,17 @@ if(APPLE)
 endif()
 
 # Motore senza JUCE: serve anche agli strumenti di prova
-add_library(novantuno_engine STATIC Source/Engine.cpp)
+add_library(novantuno_engine STATIC Source/Engine.cpp Source/Imitator.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(novantuno_engine PUBLIC Threads::Threads)
 target_include_directories(novantuno_engine PUBLIC Source)
 target_compile_definitions(novantuno_engine PUBLIC _USE_MATH_DEFINES)
 
 add_executable(novantuno_render tools/render.cpp)
 target_link_libraries(novantuno_render PRIVATE novantuno_engine)
 add_executable(novantuno_test tools/test.cpp)
+add_executable(novantuno_imitate tools/imitate.cpp)
+target_link_libraries(novantuno_imitate PRIVATE novantuno_engine)
 target_link_libraries(novantuno_test PRIVATE novantuno_engine)
 
 option(NOVANTUNO_ONLY_ENGINE "Compila solo il motore e le prove, senza JUCE" OFF)
@@ -72,7 +76,7 @@ juce_add_plugin(NOVANTUNO
 include(MBStudioUI/MBStudioUI.cmake)
 mbstudio_ui_add(NOVANTUNO)
 
-target_sources(NOVANTUNO PRIVATE Source/Params.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_sources(NOVANTUNO PRIVATE Source/Params.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/ImitatorPanel.cpp)
 
 if(TARGET NOVANTUNO_Standalone)
     target_sources(NOVANTUNO_Standalone PRIVATE Source/StandaloneApp.cpp)

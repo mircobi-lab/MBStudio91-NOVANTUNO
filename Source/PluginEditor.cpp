@@ -69,7 +69,7 @@ void NovantunoEditor::add (Section& s, const char* id, const char* label)
 NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
-      midiButtons (p.midiMap), midiOverlay (p.midiMap)
+      imitator (p), midiButtons (p.midiMap), midiOverlay (p.midiMap)
 {
     setLookAndFeel (&lnf);
 
@@ -91,6 +91,11 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
         panicFlash = 10;
     };
     addAndMakeVisible (midiButtons);
+    imitatorButton.setClickingTogglesState (true);
+    imitatorButton.getProperties().set ("ledColour", "ffffb020");
+    addAndMakeVisible (imitatorButton);
+    imitatorButton.onClick = [this] { imitator.setVisible (imitatorButton.getToggleState()); };
+    imitator.onClose = [this] { imitatorButton.setToggleState (false, juce::dontSendNotification); imitator.setVisible (false); };
 
     // riga 1: sorgenti
     { auto& s = section (0, "VCO 1");  add (s, "o1w", "ONDA"); add (s, "o1oct", "OTTAVA"); }
@@ -100,7 +105,8 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
       add (s, "r1", "RAPP 1"); add (s, "l1", "LIV 1"); add (s, "r2", "RAPP 2"); add (s, "l2", "LIV 2");
       add (s, "r3", "RAPP 3"); add (s, "l3", "LIV 3"); add (s, "r4", "RAPP 4"); add (s, "l4", "LIV 4"); }
     // riga 2: mixer, filtro, carattere
-    { auto& s = section (1, "MIXER");  add (s, "mvco1", "VCO 1"); add (s, "mvco2", "VCO 2"); add (s, "mfm", "FM"); add (s, "msub", "SUB"); add (s, "mnoise", "RUMORE"); }
+    { auto& s = section (1, "MIXER");  add (s, "mvco1", "VCO 1"); add (s, "mvco2", "VCO 2"); add (s, "mfm", "FM"); add (s, "mspec", "SPECTRUM");
+                                       add (s, "msub", "SUB"); add (s, "mnoise", "RUMORE"); }
     { auto& s = section (1, "FILTRO"); add (s, "hpf", "PASSA-ALTO"); add (s, "cut", "TAGLIO"); add (s, "res", "RISONANZA");
                                        add (s, "fenv", "INVILUPPO"); add (s, "fkey", "TASTIERA"); add (s, "fvel", "DINAMICA"); }
     { auto& s = section (1, "91");     add (s, "calore", "CALORE"); add (s, "deriva", "DERIVA"); }
@@ -109,6 +115,8 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     { auto& s = section (2, "INVILUPPO AMPIEZZA"); add (s, "aa", "A"); add (s, "ad", "D"); add (s, "as", "S"); add (s, "ar", "R"); add (s, "avel", "DINAMICA"); }
     { auto& s = section (2, "INVILUPPO FILTRO");   add (s, "fa", "A"); add (s, "fd", "D"); add (s, "fs", "S"); add (s, "fr", "R"); }
     { auto& s = section (2, "INVILUPPO FM");       add (s, "ma", "A"); add (s, "md", "D"); add (s, "ms", "S"); add (s, "mr", "R"); add (s, "mvel", "DINAMICA"); }
+    { auto& s = section (2, "SPECTRUM");           add (s, "spbright", "BRILLANZA"); add (s, "spdecay", "DURATA"); add (s, "spinh", "INARMONIA");
+                                                   add (s, "spnoise", "RUMORE"); add (s, "spform", "FORMANTI"); }
     // riga 4: modulazione, voce, effetti, uscita
     { auto& s = section (3, "LFO");     add (s, "lshape", "FORMA"); add (s, "lrate", "VELOCITÀ"); add (s, "ldelay", "RITARDO");
                                         add (s, "lpitch", "> INTONAZ."); add (s, "lcut", "> TAGLIO"); add (s, "lfm", "> FM"); add (s, "lwave", "> ONDA"); }
@@ -116,6 +124,7 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     { auto& s = section (3, "EFFETTI"); add (s, "chorus", "CHORUS"); add (s, "spazio", "SPAZIO"); add (s, "size", "AMPIEZZA"); }
     { auto& s = section (3, "USCITA");  add (s, "bassmono", "BASSI MONO"); add (s, "volume", "VOLUME"); }
 
+    addChildComponent (imitator);        // sopra le sezioni, si apre con il tasto IMITATOR
     keyboard.setKeyWidth (18.f);
     keyboard.setScrollButtonWidth (22);   // frecce delle ottave cliccabili: almeno 20 pt (regole Apple)
     keyboard.setLowestVisibleKey (36);
@@ -155,6 +164,7 @@ void NovantunoEditor::refreshPresetBox()
     for (int i = 0; i < proc.getNumPrograms(); ++i)
         presetBox.addItem (juce::String (i + 1).paddedLeft ('0', 2) + "  " + proc.getProgramName (i), i + 1);
     presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
+    if (proc.customLabel.isNotEmpty()) presetBox.setText (proc.customLabel, juce::dontSendNotification);
 }
 
 void NovantunoEditor::timerCallback()
@@ -181,17 +191,20 @@ void NovantunoEditor::resized()
         auto h = header;
         panicButton.setBounds (h.removeFromRight (80).withSizeKeepingCentre (80, 28));
         h.removeFromRight (10);
-        midiButtons.setBounds (h.removeFromRight (230).withSizeKeepingCentre (230, 28));
+        midiButtons.setBounds (h.removeFromRight (210).withSizeKeepingCentre (210, 28));
         h.removeFromRight (16);
         nextButton.setBounds (h.removeFromRight (30).withSizeKeepingCentre (30, 28));
-        presetBox.setBounds (h.removeFromRight (260).withSizeKeepingCentre (260, 28));
+        presetBox.setBounds (h.removeFromRight (220).withSizeKeepingCentre (220, 28));
         prevButton.setBounds (h.removeFromRight (30).withSizeKeepingCentre (30, 28));
+        h.removeFromRight (12);
+        imitatorButton.setBounds (h.removeFromRight (112).withSizeKeepingCentre (112, 28));
     }
     r.removeFromTop (6);
     r.removeFromBottom (12);                                        // spazio per il logo impresso
     keyboard.setBounds (r.removeFromBottom (66));
     r.removeFromBottom (10);
 
+    imitator.setBounds (r.withTrimmedBottom (4));
     const int rowH = r.getHeight() / 4;
     for (int row = 0; row < 4; ++row)
     {
@@ -286,7 +299,7 @@ void NovantunoEditor::paint (juce::Graphics& g)
 
     // voci attive e limitatore
     {
-        auto v = header.toFloat().withTrimmedLeft (430).removeFromLeft (120).withSizeKeepingCentre (120, 20).translated (0, -11);
+        auto v = header.toFloat().withTrimmedLeft (440).removeFromLeft (100).withSizeKeepingCentre (120, 20).translated (0, -11);
         ui::paintLed (g, { v.getX() + 6.f, v.getCentreY() }, 4.f, C::ledGreen, lastVoices > 0 ? juce::jlimit (.3f, 1.f, lastPeak * 2.f) : 0.f);
         ui::paintPrinted (g, v.withTrimmedLeft (16), "VOCI " + juce::String (juce::jmax (0, lastVoices)), 14.f, juce::Justification::left);
         auto l = v.translated (0, 22.f);

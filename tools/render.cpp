@@ -4,6 +4,7 @@
 // Uso: novantuno_render [-w] [-sr 44100|48000|96000]
 #include "../Source/Engine.h"
 #include "../Source/Presets.h"
+#include "../Source/FactoryImprints.h"
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -41,6 +42,7 @@ int main (int argc, char** argv)
         e.prepare (sr);
         const auto v = n91::presetValues (presets[pi]);
         e.setValues (v);
+        if (presets[pi].imprint >= 0) e.setImprint (&n91::factoryImprints()[(size_t) presets[pi].imprint]);
         const bool mono = v[n91::MODE] > .5f;
         const int block = 256;
         const int holdBlocks = (int) (4.0 * sr / block), tailBlocks = (int) (3.0 * sr / block);

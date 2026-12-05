@@ -2,6 +2,8 @@
 // Esce con 1 se una prova non passa.
 #include "../Source/Engine.h"
 #include "../Source/Presets.h"
+#include "../Source/FactoryImprints.h"
+#include "../Source/Imitator.h"
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -49,6 +51,7 @@ int main()
             Engine e; e.prepare (sr);
             const auto v = presetValues (p);
             e.setValues (v);
+            if (p.imprint >= 0) e.setImprint (&factoryImprints()[(size_t) p.imprint]);
             const bool mono = v[MODE] > .5f;
             const int chord[4] = { 48, 55, 60, 64 };
             if (mono) e.noteOn (36, .8f); else for (int k : chord) e.noteOn (k, .8f);
@@ -68,7 +71,7 @@ int main()
             }
             worstPeak = std::max (worstPeak, pk);
             const double rms = 10 * std::log10 (sq / std::max (1L, cnt) + 1e-20);
-            const bool percussive = v[AS] < .05f;
+            const bool percussive = v[AS] < .05f || p.imprint >= 0;     // i suoni SPECTRUM decadono da soli
             if (! percussive) worstLevel = std::max (worstLevel, std::fabs (rms + 18.0));
         }
         char t[120];
@@ -134,6 +137,23 @@ int main()
         e.noteOff (43); e.noteOff (36);
         for (int b = 0; b < 200; ++b) e.render (L.data(), R.data(), 256);
         check (e.activeVoices() == 0, "MONO: nessuna voce appesa dopo il rilascio", e.activeVoices());
+    }
+
+    // 6. IMITATOR: il pianoforte di fabbrica suonato in C4 torna indietro con l'inarmonicita' giusta
+    {
+        Values v; for (auto& p : presets) if (p.imprint == 0) v = presetValues (p);
+        auto y = renderNote (v, &factoryImprints()[0], 60, 3.5f, 3.f);
+        y.insert (y.begin(), 4800, 0.f);
+        Sound snd; snd.L = y; snd.sr = 48000; snd.name = "prova";
+        Progress pr;
+        const auto r = imitate ({ snd }, pr, 1.0, 2);
+        const float trueB = factoryImprints()[0].z[1].B;
+        check (r.ok && std::fabs (r.analyses[0].note - 60.f) < .1f, "IMITATOR: nota misurata del pianoforte (scarto in semitoni)", r.ok ? std::fabs (r.analyses[0].note - 60.f) : 99.f);
+        check (r.ok && std::fabs (r.imprint.z[0].B / trueB - 1.f) < .25f, "IMITATOR: inarmonicita' misurata / vera (entro 25%)", r.ok ? r.imprint.z[0].B / trueB : 0.f);
+        check (r.ok && r.simSpectrum > 75.f, "IMITATOR: somiglianza SPECTRUM del pianoforte (%, sopra 75)", r.simSpectrum);
+        Sound silent; silent.L.assign (48000, 0.f); silent.sr = 48000; silent.name = "silenzio";
+        const auto r2 = imitate ({ silent }, pr, .2, 1);
+        check (! r2.ok, "IMITATOR: un file muto viene rifiutato con un messaggio", r2.ok ? 1 : 0);
     }
 
     std::printf ("%s\n", failures == 0 ? "tutte le prove superate" : "PROVE NON SUPERATE");

@@ -15,7 +15,7 @@ enum P
     // FM a 4 operatori (dal ramo FM di OTTO)
     FMALG, FMFB, FMOCT, R1, R2, R3, R4, L1, L2, L3, L4,
     // MIXER
-    MVCO1, MVCO2, MFM, MSUB, MNOISE,
+    MVCO1, MVCO2, MFM, MSUB, MNOISE, MSPEC,
     // FILTRO
     HPF, CUT, RES, FENV, FKEY, FVEL,
     // INVILUPPI: ampiezza, filtro, FM
@@ -24,6 +24,8 @@ enum P
     LSHAPE, LRATE, LDELAY, LPITCH, LCUT, LFM, LWAVE,
     // SPETTRO (unisono) e carattere 91
     UNI, UDET, USPREAD, CALORE, DERIVA,
+    // SPECTRUM: risintesi dell'impronta (IMITATOR)
+    SPBRIGHT, SPDECAY, SPINH, SPNOISE, SPFORM,
     // VOCE
     MODE, GLIDE, BEND,
     // EFFETTI e USCITA
@@ -73,6 +75,7 @@ inline const std::array<ParamDef, COUNT>& paramDefs()
         { MFM,    "mfm",   "Mix FM",    Kind::flt, 0, 1, .35f, 0, "%", nullptr },
         { MSUB,   "msub",  "Mix Sub",   Kind::flt, 0, 1, .3f, 0, "%", nullptr },
         { MNOISE, "mnoise","Mix Noise", Kind::flt, 0, 1, 0, 0, "%", nullptr },
+        { MSPEC,  "mspec", "Mix Spectrum", Kind::flt, 0, 1, 0, 0, "%", nullptr },
 
         { HPF,  "hpf",  "HPF",             Kind::flt, 20, 2000, 20, 150, "hz", nullptr },
         { CUT,  "cut",  "Cutoff",          Kind::flt, 30, 18000, 2400, 900, "hz", nullptr },
@@ -110,6 +113,12 @@ inline const std::array<ParamDef, COUNT>& paramDefs()
         { CALORE,  "calore",  "Calore",        Kind::flt, 0, 1, .35f, 0, "%", nullptr },
         { DERIVA,  "deriva",  "Deriva",        Kind::flt, 0, 1, .3f, 0, "%", nullptr },
 
+        { SPBRIGHT, "spbright", "Spectrum Brightness", Kind::flt, 0, 1, .5f, 0, "%", nullptr },
+        { SPDECAY,  "spdecay",  "Spectrum Decay",      Kind::flt, .25f, 4, 1, 1, "x", nullptr },
+        { SPINH,    "spinh",    "Spectrum Inharmonic", Kind::flt, 0, 2, 1, 0, "x", nullptr },
+        { SPNOISE,  "spnoise",  "Spectrum Noise",      Kind::flt, 0, 2, 1, 0, "x", nullptr },
+        { SPFORM,   "spform",   "Spectrum Formant",    Kind::flt, 0, 1, 0, 0, "%", nullptr },
+
         { MODE,  "mode",  "Voice Mode", Kind::choice, 0, 1, 0, 0, "", "POLY|MONO" },
         { GLIDE, "glide", "Glide",      Kind::flt, 0, 2, 0, .25f, "s", nullptr },
         { BEND,  "bend",  "Bend Range", Kind::integer, 0, 12, 2, 0, "st", nullptr },
@@ -136,6 +145,7 @@ struct Preset
 {
     const char* name;
     std::vector<std::pair<P, float>> changes;   // differenze rispetto ai valori iniziali
+    int imprint = -1;                            // impronta di fabbrica per SPECTRUM (-1 = nessuna)
 };
 
 // valori di un preset completo
