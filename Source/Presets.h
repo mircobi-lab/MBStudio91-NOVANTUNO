@@ -201,7 +201,7 @@ inline const std::vector<Preset>& factoryPresets()
             { VFENV, .6f }, { VRES, .45f }, { VDRIVE, .5f },
             { LCUT, 0 }, { LWAVE, 0 }, { CALORE, .45f }, { DERIVA, .15f }, { CHORUS, 1 }, { SPAZIO, .3f }, { SIZE, .6f },
             { SCMODE, 2 }, { SCSCALE, 5 }, { SCTEMPO, 110 }, { SCSTEPS, 16 }, { SCRATE, 3 }, { SCDENS, .8f }, { SCOCT, 2 },
-            { SCACC, .65f }, { SCEVOL, .25f }, { SCGATE, .45f }, { SCSEED, 91 }, { VOLUME, 1.0f } } },
+            { SCACC, .65f }, { SCEVOL, .25f }, { SCGATE, .45f }, { SCSEED, 91 }, { VOLUME, .88f } } },
 
         { "COLONNA SONORA", {
             { O1WAVE, .40f }, { O2WAVE, .52f }, { O2FINE, 7 }, { UNI, 3 }, { UDET, .3f }, { USPREAD, .8f },
