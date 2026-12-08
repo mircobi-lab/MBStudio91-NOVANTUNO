@@ -112,7 +112,7 @@ struct Layer           // uno strato di unisono
 struct Shared          // valori comuni a tutte le voci, aggiornati a ogni passo di controllo
 {
     double sr = 96000;                 // frequenza interna (sovracampionata)
-    float bendSemis = 0, wheel = 0, after = 0, lfo = 0;
+    float bendSemis = 0, wheel = 0, after = 0, lfo = 0, breath = 0;   // breath: respiro della SCENA (-1..1)
     float ratio[4] {};
 };
 
@@ -206,6 +206,7 @@ public:
     void pitchBend (float v) noexcept { shared.bendSemis = v; }      // -1 .. 1
     void modWheel (float v) noexcept { shared.wheel = v; }
     void aftertouch (float v) noexcept { shared.after = v; }
+    void setBreath (float b) noexcept { shared.breath = b; }
     void allNotesOff() noexcept;
     void panic() noexcept;              // voci spente subito, controller azzerati, effetti svuotati
     void render (float* L, float* R, int n) noexcept;   // scrive (non somma)

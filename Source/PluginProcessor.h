@@ -7,6 +7,7 @@
 #include "Limiter.h"
 #include "MBStudioMidi.h"
 #include "Imitator.h"
+#include "Scena.h"
 
 class NovantunoProcessor : public juce::AudioProcessor, private juce::AsyncUpdater
 {
@@ -53,7 +54,19 @@ public:
     bool isAuditioning() const { return auditionOn.load(); }
     const n91::Imprint* currentImprint() const { return imprint.load(); }
     juce::String imprintName() const;
-    juce::String customLabel;     // nome mostrato al posto del preset dopo un'imitazione
+    juce::String customLabel;     // nome mostrato al posto del preset (imitazione o preset dell'utente)
+
+    // ---- preset dell'utente: file .n91 nella cartella MBStudio91/NOVANTUNO/Preset
+    static juce::File userPresetFolder();
+    juce::Array<juce::File> userPresets() const;
+    juce::String saveUserPreset (const juce::String& name);     // vuota se tutto bene, altrimenti il problema
+    bool loadUserPreset (const juce::File&);
+
+    // ---- SCENA
+    n91::Scena scena;
+    std::atomic<bool> scenaPlay { false };     // PLAY del pannello (oppure la DAW in riproduzione)
+    std::atomic<bool> hostIsPlaying { false };
+    std::atomic<float> hostTempo { 0.f };     // nome mostrato al posto del preset dopo un'imitazione
 
     juce::AudioProcessorValueTreeState state;
     mbstudio::midi::MidiMapper midiMap;               // MIDI Learn e profili controller
@@ -67,6 +80,8 @@ public:
 private:
     void handleAsyncUpdate() override;
     void setUserImprint (const n91::Imprint&);
+    juce::ValueTree imprintTree() const;
+    void restoreImprint (const juce::ValueTree&);
     void renderAudition (juce::AudioBuffer<float>&, int n);
 
     class ImitationJob;
@@ -89,6 +104,8 @@ private:
     n91::ParamReader reader;
     n91::Values values = n91::defaultValues();
     n91::Engine engine;
+    std::vector<n91::ScenaEvent> scenaEvents;
+    juce::MidiBuffer merged;
     otto::Limiter limiter;
     int currentProgram = 0;
     std::atomic<bool> panicRequested { false };

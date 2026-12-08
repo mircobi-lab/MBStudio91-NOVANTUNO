@@ -4,7 +4,7 @@ Synth polifonico ibrido in stile MBStudio91 per Mac, Windows e Linux (VST3, AU s
 
 NOVANTUNO mette insieme quattro strumenti della linea MBStudio91. Gli oscillatori analogici e il filtro ladder vengono da MuMU, l'FM a operatori da OTTO e ICX7, il chorus a due velocità da Giovane6. Il motore è scritto da zero per farli suonare come un solo strumento, pensato per pad caldi e pieni di spettro, medi rotondi, bassi profondi e un'uscita pulita.
 
-Dalla versione 0.2 c'è l'**IMITATOR**: ascolta la registrazione di uno strumento, vero o digitale, e lo ricrea con NOVANTUNO.
+Dalla versione 0.2 c'è l'**IMITATOR**: ascolta la registrazione di uno strumento, vero o digitale, e lo ricrea con NOVANTUNO. Dalla 0.4 c'è la **SCENA**, un drone e una sequenza generativi per tappeti e colonne sonore, e si possono salvare i propri preset.
 
 ![Pannello di NOVANTUNO](docs/pannello.png)
 
@@ -55,6 +55,23 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"MBStudio91 NOVANTU
 - **LEARN** e **CONTROLLER**: MIDI Learn su ogni controllo (clic destro sul controllo, oppure LEARN e poi clic), con i profili pronti dei controller come negli altri plugin MBStudio91.
 - Doppio clic su una manopola: torna al valore iniziale. La finestra si ridimensiona dall'angolo in basso a destra.
 
+## SCENA
+
+![SCENA](docs/scena.png)
+
+Il tasto SCENA nell'intestazione apre la sua finestra. La tastiera sotto resta visibile.
+
+- **MODO**: OFF, DRONE, SEQUENZA oppure DRONE+SEQ. **SCALA**: ionico, dorico, frigio, lidio, misolidio, eolio, locrio, minore armonica, pentatonica minore e maggiore, frigio dominante, esatonale.
+- **TASTI**: con TRASPONE un tasto sceglie la tonica e fa partire la scena, che resta in moto anche lasciando il tasto. Con SUONA la tastiera suona sopra la scena.
+- **PLAY** avvia e ferma la scena. Quando la DAW è in riproduzione la scena segue il suo tempo e la sua posizione (sul tasto compare DAW), altrimenti usa TEMPO. Se la DAW salta (loop, riavvolgimento) la scena riparte pulita, senza note appese.
+- **DRONE**: un accordo del modo da 1 a 6 VOCI (tonica, quinta, ottava, terza, nona, settima). Ogni CAMBIO OGNI battute, con probabilità MOVIMENTO, passa a un altro grado (IV, V, vi, ii...) e poi torna alla tonica. Le note comuni restano tenute, le altre si spostano sull'ottava più vicina e si incrociano per mezzo tempo. REGISTRO sposta l'accordo di ottava, RESPIRO e VEL. RESPIRO muovono lentamente filtro e volume.
+- **SEQUENZA**: un giro di 4-32 PASSI a 1/4, 1/8, 1/8T, 1/16, 1/16T o 1/32. Lo genera il SEME: lo stesso seme ridà sempre lo stesso giro, NUOVA ne sceglie uno a caso. DENSITÀ decide quanti passi suonano, OTTAVE quanto si allarga, ACCENTI quanto pesano i passi accentati (passano dal TOCCO: forte vuol dire più aperto e acido), EVOLUZIONE quanti passi cambiano a ogni giro, GATE quanto dura ogni nota. Con DRONE+SEQ la sequenza suona un'ottava sopra e segue i cambi d'accordo del drone.
+- Il riquadro di sinistra mostra le note del drone, quello di destra il giro, con gli accenti più accesi e il passo corrente in ambra.
+
+## Preset dell'utente
+
+In fondo al menu dei preset ci sono SALVA PRESET... e APRI CARTELLA PRESET. Un preset salvato contiene tutti i parametri, l'impronta SPECTRUM (anche quella misurata dall'IMITATOR) e la tonica della SCENA. Si ritrova nel menu sotto UTENTE. I file `.n91` stanno in `~/Library/Application Support/MBStudio91/NOVANTUNO/Preset` sul Mac, in `%APPDATA%\MBStudio91\NOVANTUNO\Preset` su Windows e in `~/.config/MBStudio91/NOVANTUNO/Preset` su Linux: si possono copiare e scambiare. Salvando con un nome già usato, il preset viene sostituito.
+
 ## IMITATOR
 
 ![IMITATOR](docs/imitator.png)
@@ -92,9 +109,11 @@ Limiti di questa versione: servono note isolate, non una frase suonata; i suoni 
 
 ## Suoni di fabbrica
 
-20 suoni originali, tutti livellati a -18 dBFS RMS (i percussivi e quelli SPECTRUM a -8 dBFS di picco):
+24 suoni originali, tutti livellati a -18 dBFS RMS (i percussivi e quelli SPECTRUM a -8 dBFS di picco):
 
-VELLUTO 91, NEBBIA SULLE LANGHE, ALPI DI VETRO, BASSO PROFONDO, DUB DEL PO, FUSION 86, LOUNGE PIEDMONT, ARCHI DI CUNEO, CORO DI NEBBIA, MARE DI SAVONA, ORGANO 91, PIOMBO CALDO, STELLE DI ORIONE, LEAD MORBIDO, PLUCK DI VETRO, PIANOFORTE 91, LAMELLA ELETTRICA, ANCIA ELETTRICA, CAMPANA DI VETRO, INIZIALE.
+VELLUTO 91, NEBBIA SULLE LANGHE, ALPI DI VETRO, BASSO PROFONDO, DUB DEL PO, FUSION 86, LOUNGE PIEDMONT, ARCHI DI CUNEO, CORO DI NEBBIA, MARE DI SAVONA, ORGANO 91, PIOMBO CALDO, STELLE DI ORIONE, LEAD MORBIDO, PLUCK DI VETRO, PIANOFORTE 91, LAMELLA ELETTRICA, ANCIA ELETTRICA, CAMPANA DI VETRO, DRONE DELLE LANGHE, SEQUENZA 91, COLONNA SONORA, VUOTO COSMICO, INIZIALE.
+
+DRONE DELLE LANGHE (dorico), SEQUENZA 91 (eolio, 1/16 a 110 BPM), COLONNA SONORA (eolio, drone più sequenza a 1/8) e VUOTO COSMICO (lidio, sei voci) usano la SCENA: premi PLAY o un tasto.
 
 Le impronte di PIANOFORTE 91, LAMELLA ELETTRICA, ANCIA ELETTRICA e CAMPANA DI VETRO non vengono da campioni: sono costruite dalla fisica degli strumenti (corda battuta a circa 1/8 della lunghezza con inarmonicità crescente verso gli acuti e corde gemelle che battono; lamella con fondamentale dominante e componente a campana; ancia con seconda e terza armonica forti; campana con rapporti inarmonici fissi).
 
@@ -116,6 +135,9 @@ Si cambiano dal menu in alto, con le frecce o con il Program Change MIDI. La DAW
 | tempo di calcolo, 10 voci a 4 strati a 48 kHz (un core di un server Linux) | 22% |
 | tempo di calcolo, 4 note di PIANOFORTE 91 (SPECTRUM, 48 armoniche) | 10% |
 | IMITATOR sul pianoforte di fabbrica: nota, inarmonicità misurata / vera, somiglianza | +0,04 semitoni, 1,02, 78% |
+| SCENA: note del drone fuori dal modo, note appese dopo lo stop o un salto della DAW | 0, 0 |
+| SCENA: scarto della sequenza dal passo (1/16 a 120 BPM, blocchi di 333 campioni) | 1 campione |
+| SCENA: stesso seme, stessa sequenza | sì |
 | TOCCO, energia sopra 1,5 kHz tra forte e piano: BASSO PROFONDO / PIANOFORTE 91 / LAMELLA ELETTRICA / VELLUTO 91 | +45 / +23 / +28 / +2,4 dB |
 
 `tools/render.cpp` suona tutti i preset e scrive i WAV (`novantuno_render -w`) per ascoltarli senza DAW. `tools/imitate.cpp` è l'IMITATOR da riga di comando: `novantuno_imitate nota1.wav nota2.wav nota3.wav` stampa l'analisi e scrive le due versioni in WAV.

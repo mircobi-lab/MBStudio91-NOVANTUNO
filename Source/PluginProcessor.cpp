@@ -47,6 +47,9 @@ void NovantunoProcessor::prepareToPlay (double sampleRate, int)
 {
     hostRate = sampleRate;
     engine.prepare (sampleRate);
+    scena.prepare (sampleRate);
+    scenaEvents.reserve (512);
+    merged.ensureSize (8192);
     limiter.prepare (sampleRate);
     setLatencySamples (limiter.latency());
     keyboardState.reset();
@@ -61,7 +64,46 @@ void NovantunoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     reader.read (values);
     engine.setValues (values);
     engine.setImprint (imprint.load());
-    if (panicRequested.exchange (false)) { engine.panic(); limiter.reset(); }
+    if (panicRequested.exchange (false))
+    {
+        scenaEvents.clear();
+        scena.stop (scenaEvents, 0);     // gli eventi si buttano: il PANIC spegne gia' tutto
+        scenaPlay = false;
+        engine.panic(); limiter.reset();
+    }
+
+    // posizione della DAW
+    double bpm = 0, ppq = 0;
+    bool playing = false;
+    if (auto* ph = getPlayHead())
+        if (auto pos = ph->getPosition())
+        {
+            if (auto b = pos->getBpm()) bpm = *b;
+            if (auto q = pos->getPpqPosition()) ppq = *q;
+            playing = pos->getIsPlaying() && pos->getPpqPosition().hasValue() && bpm > 0;
+        }
+    hostIsPlaying = playing;
+    hostTempo = (float) bpm;
+
+    // SCENA: con TRASPONE i tasti scelgono la tonica (e avviano la scena) invece di suonare
+    merged.clear();
+    const bool scenaOn = values[n91::SCMODE] > .5f;
+    const bool transpose = scenaOn && values[n91::SCKEYS] < .5f;
+    for (const auto meta : midi)
+    {
+        const auto m = meta.getMessage();
+        if (transpose && (m.isNoteOn() || m.isNoteOff()))
+        {
+            if (m.isNoteOn()) { scena.setKeyRoot (m.getNoteNumber()); scenaPlay = true; }
+            continue;
+        }
+        merged.addEvent (m, meta.samplePosition);
+    }
+    scenaEvents.clear();
+    scena.process (n, values, bpm, ppq, playing, scenaPlay || playing, scenaEvents);
+    for (auto& e : scenaEvents)
+        merged.addEvent (e.vel > 0 ? juce::MidiMessage::noteOn (1, e.note, e.vel) : juce::MidiMessage::noteOff (1, e.note), e.offset);
+    engine.setBreath (scena.breath());
 
     auto* L = buffer.getWritePointer (0);
     auto* R = buffer.getWritePointer (1);
@@ -70,7 +112,7 @@ void NovantunoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     {
         if (until > done) { engine.render (L + done, R + done, until - done); done = until; }
     };
-    for (const auto meta : midi)
+    for (const auto meta : merged)
     {
         renderTo (juce::jlimit (0, n, meta.samplePosition));
         const auto m = meta.getMessage();
@@ -80,7 +122,7 @@ void NovantunoProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         else if (m.isSustainPedalOn()) engine.sustain (true);
         else if (m.isSustainPedalOff()) engine.sustain (false);
         else if (m.isChannelPressure()) engine.aftertouch ((float) m.getChannelPressureValue() / 127.f);
-        else if (m.isAllSoundOff() || m.isResetAllControllers()) engine.panic();
+        else if (m.isAllSoundOff() || m.isResetAllControllers()) { engine.panic(); scenaPlay = false; }
         else if (m.isAllNotesOff()) engine.allNotesOff();
         else if (m.isController() && m.getControllerNumber() == 1) engine.modWheel ((float) m.getControllerValue() / 127.f);
         else if (m.isProgramChange()) { pendingProgram = m.getProgramChangeNumber(); triggerAsyncUpdate(); }
@@ -132,20 +174,12 @@ void NovantunoProcessor::getStateInformation (juce::MemoryBlock& dest)
     auto st = state.copyState();
     st.setProperty ("program", currentProgram, nullptr);
     st.setProperty ("label", customLabel, nullptr);
+    st.setProperty ("scenaRoot", scena.getKeyRoot(), nullptr);
     st.removeChild (st.getChildWithName ("MIDIMAP"), nullptr);
     st.appendChild (midiMap.toValueTree(), nullptr);
     // impronta: quella dell'utente va salvata intera, quella di fabbrica basta il numero
     st.removeChild (st.getChildWithName ("IMPRINT"), nullptr);
-    if (auto* im = imprint.load())
-    {
-        juce::ValueTree t ("IMPRINT");
-        if (imprintIsUser)
-            t.setProperty ("data", juce::MemoryBlock (im, sizeof (n91::Imprint)).toBase64Encoding(), nullptr);
-        else
-            for (size_t i = 0; i < n91::factoryImprints().size(); ++i)
-                if (&n91::factoryImprints()[i] == im) t.setProperty ("factory", (int) i, nullptr);
-        st.appendChild (t, nullptr);
-    }
+    if (auto t = imprintTree(); t.isValid()) st.appendChild (t, nullptr);
     if (auto xml = st.createXml()) copyXmlToBinary (*xml, dest);
 }
 
@@ -157,6 +191,8 @@ void NovantunoProcessor::setStateInformation (const void* data, int size)
     currentProgram = juce::jlimit (0, getNumPrograms() - 1, (int) st.getProperty ("program", 0));
     customLabel = st.getProperty ("label", "").toString();
     st.removeProperty ("label", nullptr);
+    scena.setKeyRoot (juce::jlimit (12, 108, (int) st.getProperty ("scenaRoot", 50)));
+    st.removeProperty ("scenaRoot", nullptr);
     if (auto mm = st.getChildWithName ("MIDIMAP"); mm.isValid())
     {
         midiMap.fromValueTree (mm);
@@ -164,22 +200,104 @@ void NovantunoProcessor::setStateInformation (const void* data, int size)
     }
     if (auto t = st.getChildWithName ("IMPRINT"); t.isValid())
     {
-        juce::MemoryBlock mb;
-        if (t.hasProperty ("data") && mb.fromBase64Encoding (t.getProperty ("data").toString()) && mb.getSize() == sizeof (n91::Imprint))
-        {
-            n91::Imprint im;
-            std::memcpy (&im, mb.getData(), sizeof im);
-            if (im.valid()) setUserImprint (im);
-        }
-        else if (t.hasProperty ("factory"))
-        {
-            const int i = t.getProperty ("factory");
-            if (i >= 0 && i < (int) n91::factoryImprints().size()) { imprint = &n91::factoryImprints()[(size_t) i]; imprintIsUser = false; }
-        }
+        restoreImprint (t);
         st.removeChild (t, nullptr);
     }
     state.replaceState (st);
     if (onProgramChanged) onProgramChanged();
+}
+
+juce::ValueTree NovantunoProcessor::imprintTree() const
+{
+    auto* im = imprint.load();
+    if (im == nullptr) return {};
+    juce::ValueTree t ("IMPRINT");
+    if (imprintIsUser)
+        t.setProperty ("data", juce::MemoryBlock (im, sizeof (n91::Imprint)).toBase64Encoding(), nullptr);
+    else
+        for (size_t i = 0; i < n91::factoryImprints().size(); ++i)
+            if (&n91::factoryImprints()[i] == im) t.setProperty ("factory", (int) i, nullptr);
+    return t;
+}
+
+void NovantunoProcessor::restoreImprint (const juce::ValueTree& t)
+{
+    juce::MemoryBlock mb;
+    if (t.hasProperty ("data") && mb.fromBase64Encoding (t.getProperty ("data").toString()) && mb.getSize() == sizeof (n91::Imprint))
+    {
+        n91::Imprint im;
+        std::memcpy (&im, mb.getData(), sizeof im);
+        if (im.valid()) setUserImprint (im);
+    }
+    else if (t.hasProperty ("factory"))
+    {
+        const int i = t.getProperty ("factory");
+        if (i >= 0 && i < (int) n91::factoryImprints().size()) { imprint = &n91::factoryImprints()[(size_t) i]; imprintIsUser = false; }
+    }
+}
+
+// ================================================================================================ preset dell'utente
+juce::File NovantunoProcessor::userPresetFolder()
+{
+   #if JUCE_MAC
+    auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Application Support");
+   #else
+    auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+   #endif
+    return base.getChildFile ("MBStudio91").getChildFile ("NOVANTUNO").getChildFile ("Preset");
+}
+
+juce::Array<juce::File> NovantunoProcessor::userPresets() const
+{
+    auto files = userPresetFolder().findChildFiles (juce::File::findFiles, false, "*.n91");
+    files.sort();
+    return files;
+}
+
+juce::String NovantunoProcessor::saveUserPreset (const juce::String& rawName)
+{
+    // nome del file: solo lettere, cifre, spazi, punto, trattino e trattino basso
+    juce::String name;
+    for (auto c : rawName.trim())
+        if (juce::CharacterFunctions::isLetterOrDigit (c) || c == ' ' || c == '-' || c == '_' || c == '.') name << juce::String::charToString (c);
+    name = name.trim();
+    if (name.isEmpty()) return juce::String::fromUTF8 ("SCRIVI UN NOME");
+    auto folder = userPresetFolder();
+    if (! folder.createDirectory()) return juce::String::fromUTF8 ("NON RIESCO A CREARE LA CARTELLA DEI PRESET");
+    juce::ValueTree p ("NOVANTUNO_PRESET");
+    p.setProperty ("version", 1, nullptr);
+    p.setProperty ("name", name, nullptr);
+    p.setProperty ("scenaRoot", scena.getKeyRoot(), nullptr);
+    auto params = state.copyState();
+    params.removeChild (params.getChildWithName ("MIDIMAP"), nullptr);
+    params.removeChild (params.getChildWithName ("IMPRINT"), nullptr);
+    p.appendChild (params, nullptr);
+    if (auto t = imprintTree(); t.isValid()) p.appendChild (t, nullptr);
+    auto xml = p.createXml();
+    if (xml == nullptr || ! xml->writeTo (folder.getChildFile (name + ".n91"))) return juce::String::fromUTF8 ("SALVATAGGIO NON RIUSCITO");
+    customLabel = mbstudio::ui::upper (name);
+    if (onProgramChanged) onProgramChanged();
+    return {};
+}
+
+bool NovantunoProcessor::loadUserPreset (const juce::File& f)
+{
+    auto xml = juce::XmlDocument::parse (f);
+    if (xml == nullptr || ! xml->hasTagName ("NOVANTUNO_PRESET")) return false;
+    auto p = juce::ValueTree::fromXml (*xml);
+    auto params = p.getChildWithName (state.state.getType());
+    if (! params.isValid()) return false;
+    // prima i valori iniziali: un preset di una versione vecchia non lascia parametri nuovi a meta'
+    n91::applyValues (state, n91::defaultValues());
+    params = params.createCopy();
+    params.removeChild (params.getChildWithName ("MIDIMAP"), nullptr);
+    if (auto mm = state.state.getChildWithName ("MIDIMAP"); mm.isValid()) params.appendChild (mm.createCopy(), nullptr);
+    state.replaceState (params);
+    if (auto t = p.getChildWithName ("IMPRINT"); t.isValid()) restoreImprint (t);
+    scena.setKeyRoot (juce::jlimit (12, 108, (int) p.getProperty ("scenaRoot", 50)));
+    customLabel = mbstudio::ui::upper (p.getProperty ("name", f.getFileNameWithoutExtension()).toString());
+    if (onProgramChanged) onProgramChanged();
+    return true;
 }
 
 // ================================================================================================ IMITATOR

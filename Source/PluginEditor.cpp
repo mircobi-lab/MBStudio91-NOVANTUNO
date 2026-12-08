@@ -69,7 +69,7 @@ void NovantunoEditor::add (Section& s, const char* id, const char* label)
 NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     : AudioProcessorEditor (p), proc (p),
       keyboard (p.keyboardState, juce::MidiKeyboardComponent::horizontalKeyboard),
-      imitator (p), midiButtons (p.midiMap), midiOverlay (p.midiMap)
+      imitator (p), scenaPanel (p), midiButtons (p.midiMap), midiOverlay (p.midiMap)
 {
     setLookAndFeel (&lnf);
 
@@ -77,7 +77,23 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
     presetBox.onChange = [this]
     {
         const int id = presetBox.getSelectedId();
-        if (id > 0 && id - 1 != proc.getCurrentProgram()) proc.setCurrentProgram (id - 1);
+        if (id == saveId) { refreshPresetBox(); askPresetName(); return; }
+        if (id == folderId)
+        {
+            NovantunoProcessor::userPresetFolder().createDirectory();
+            NovantunoProcessor::userPresetFolder().startAsProcess();
+            refreshPresetBox();
+            return;
+        }
+        if (id >= userBase)
+        {
+            const auto files = proc.userPresets();
+            const int i = id - userBase;
+            if (i < files.size()) proc.loadUserPreset (files[i]);
+            refreshPresetBox();
+            return;
+        }
+        if (id > 0 && (id - 1 != proc.getCurrentProgram() || proc.customLabel.isNotEmpty())) proc.setCurrentProgram (id - 1);
     };
     for (auto* b : { &prevButton, &nextButton, &panicButton }) addAndMakeVisible (*b);
     prevButton.onClick = [this] { proc.setCurrentProgram (juce::jmax (0, proc.getCurrentProgram() - 1)); };
@@ -91,11 +107,16 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
         panicFlash = 10;
     };
     addAndMakeVisible (midiButtons);
-    imitatorButton.setClickingTogglesState (true);
-    imitatorButton.getProperties().set ("ledColour", "ffffb020");
-    addAndMakeVisible (imitatorButton);
-    imitatorButton.onClick = [this] { imitator.setVisible (imitatorButton.getToggleState()); };
-    imitator.onClose = [this] { imitatorButton.setToggleState (false, juce::dontSendNotification); imitator.setVisible (false); };
+    for (auto* b : { &imitatorButton, &scenaButton })
+    {
+        b->setClickingTogglesState (true);
+        b->getProperties().set ("ledColour", "ffffb020");
+        addAndMakeVisible (*b);
+    }
+    imitatorButton.onClick = [this] { showOverlay (imitatorButton.getToggleState() ? 1 : 0); };
+    scenaButton.onClick = [this] { showOverlay (scenaButton.getToggleState() ? 2 : 0); };
+    imitator.onClose = [this] { showOverlay (0); };
+    scenaPanel.onClose = [this] { showOverlay (0); };
 
     // riga 1: sorgenti
     { auto& s = section (0, "VCO 1");  add (s, "o1w", "ONDA"); add (s, "o1oct", "OTTAVA"); }
@@ -129,7 +150,8 @@ NovantunoEditor::NovantunoEditor (NovantunoProcessor& p)
       add (s, "vres", "> RISONANZA"); add (s, "vdrive", "> CALORE"); add (s, "vatt", "> ATTACCO"); add (s, "mvel", "> FM");
       add (s, "spbright", "> SPECTRUM"); }
 
-    addChildComponent (imitator);        // sopra le sezioni, si apre con il tasto IMITATOR
+    addChildComponent (imitator);        // sopra le sezioni, si aprono con i tasti IMITATOR e SCENA
+    addChildComponent (scenaPanel);
     keyboard.setKeyWidth (18.f);
     keyboard.setScrollButtonWidth (22);   // frecce delle ottave cliccabili: almeno 20 pt (regole Apple)
     keyboard.setLowestVisibleKey (36);
@@ -162,14 +184,54 @@ NovantunoEditor::~NovantunoEditor()
     setLookAndFeel (nullptr);
 }
 
+void NovantunoEditor::showOverlay (int which)
+{
+    imitatorButton.setToggleState (which == 1, juce::dontSendNotification);
+    scenaButton.setToggleState (which == 2, juce::dontSendNotification);
+    imitator.setVisible (which == 1);
+    scenaPanel.setVisible (which == 2);
+}
+
 void NovantunoEditor::refreshPresetBox()
 {
     presetBox.clear (juce::dontSendNotification);
     presetBox.addSectionHeading ("MBSTUDIO91");
     for (int i = 0; i < proc.getNumPrograms(); ++i)
         presetBox.addItem (juce::String (i + 1).paddedLeft ('0', 2) + "  " + proc.getProgramName (i), i + 1);
+    const auto files = proc.userPresets();
+    if (! files.isEmpty())
+    {
+        presetBox.addSectionHeading (juce::String::fromUTF8 ("UTENTE"));
+        for (int i = 0; i < files.size() && i < 900; ++i)
+            presetBox.addItem (ui::upper (files[i].getFileNameWithoutExtension()), userBase + i);
+    }
+    presetBox.addSeparator();
+    presetBox.addItem (juce::String::fromUTF8 ("SALVA PRESET..."), saveId);
+    presetBox.addItem (juce::String::fromUTF8 ("APRI CARTELLA PRESET"), folderId);
     presetBox.setSelectedId (proc.getCurrentProgram() + 1, juce::dontSendNotification);
     if (proc.customLabel.isNotEmpty()) presetBox.setText (proc.customLabel, juce::dontSendNotification);
+}
+
+void NovantunoEditor::askPresetName()
+{
+    auto* w = new juce::AlertWindow (juce::String::fromUTF8 ("SALVA PRESET"),
+                                     juce::String::fromUTF8 ("NOME DEL SUONO (UN NOME GIÀ USATO VIENE SOSTITUITO)"),
+                                     juce::MessageBoxIconType::NoIcon, this);
+    w->setLookAndFeel (&lnf);
+    w->addTextEditor ("nome", proc.customLabel.isNotEmpty() ? proc.customLabel : proc.getProgramName (proc.getCurrentProgram()));
+    w->addButton ("SALVA", 1, juce::KeyPress (juce::KeyPress::returnKey));
+    w->addButton ("ANNULLA", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<NovantunoEditor> safe (this);
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([safe, w] (int result)
+    {
+        if (result == 1 && safe != nullptr)
+        {
+            const auto err = safe->proc.saveUserPreset (w->getTextEditorContents ("nome"));
+            safe->refreshPresetBox();
+            if (err.isNotEmpty())
+                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "PRESET", err);
+        }
+    }), true);
 }
 
 void NovantunoEditor::timerCallback()
@@ -198,13 +260,15 @@ void NovantunoEditor::resized()
         auto h = header;
         panicButton.setBounds (h.removeFromRight (80).withSizeKeepingCentre (80, 28));
         h.removeFromRight (10);
-        midiButtons.setBounds (h.removeFromRight (210).withSizeKeepingCentre (210, 28));
+        midiButtons.setBounds (h.removeFromRight (200).withSizeKeepingCentre (200, 28));
         h.removeFromRight (16);
         nextButton.setBounds (h.removeFromRight (30).withSizeKeepingCentre (30, 28));
-        presetBox.setBounds (h.removeFromRight (220).withSizeKeepingCentre (220, 28));
+        presetBox.setBounds (h.removeFromRight (200).withSizeKeepingCentre (200, 28));
         prevButton.setBounds (h.removeFromRight (30).withSizeKeepingCentre (30, 28));
         h.removeFromRight (12);
-        imitatorButton.setBounds (h.removeFromRight (112).withSizeKeepingCentre (112, 28));
+        imitatorButton.setBounds (h.removeFromRight (100).withSizeKeepingCentre (100, 28));
+        h.removeFromRight (8);
+        scenaButton.setBounds (h.removeFromRight (84).withSizeKeepingCentre (84, 28));
     }
     r.removeFromTop (6);
     r.removeFromBottom (12);                                        // spazio per il logo impresso
@@ -212,6 +276,7 @@ void NovantunoEditor::resized()
     r.removeFromBottom (10);
 
     imitator.setBounds (r.withTrimmedBottom (4));
+    scenaPanel.setBounds (r.withTrimmedBottom (4));
     const int rowH = r.getHeight() / 5;
     for (int row = 0; row < 5; ++row)
     {
@@ -330,11 +395,11 @@ void NovantunoEditor::paint (juce::Graphics& g)
     const float sc = (float) getWidth() / (float) W;
     g.addTransform (juce::AffineTransform::scale (sc));
     ui::paintChassis (g, { 0, 0, W, H });
-    ui::paintBrand (g, header.toFloat().removeFromLeft (400).withSizeKeepingCentre (400, 36), "NOVANTUNO");
+    ui::paintBrand (g, header.toFloat().removeFromLeft (360).withSizeKeepingCentre (360, 30), "NOVANTUNO");
 
     // voci attive e limitatore
     {
-        auto v = header.toFloat().withTrimmedLeft (440).removeFromLeft (100).withSizeKeepingCentre (120, 20).translated (0, -11);
+        auto v = header.toFloat().withTrimmedLeft (386).removeFromLeft (100).withSizeKeepingCentre (120, 20).translated (0, -11);
         ui::paintLed (g, { v.getX() + 6.f, v.getCentreY() }, 4.f, C::ledGreen, lastVoices > 0 ? juce::jlimit (.3f, 1.f, lastPeak * 2.f) : 0.f);
         ui::paintPrinted (g, v.withTrimmedLeft (16), "VOCI " + juce::String (juce::jmax (0, lastVoices)), 14.f, juce::Justification::left);
         auto l = v.translated (0, 22.f);

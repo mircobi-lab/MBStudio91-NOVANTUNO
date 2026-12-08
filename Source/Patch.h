@@ -32,6 +32,9 @@ enum P
     MODE, GLIDE, BEND,
     // EFFETTI e USCITA
     CHORUS, SPAZIO, SIZE, BASSMONO, VOLUME,
+    // SCENA: drone e sequenza generativi
+    SCMODE, SCSCALE, SCKEYS, SCTEMPO, SCDVOICES, SCDCHANGE, SCDMOVE, SCDOCT, SCBREATH, SCBRATE,
+    SCSTEPS, SCRATE, SCDENS, SCOCT, SCACC, SCEVOL, SCGATE, SCSEED,
     COUNT
 };
 
@@ -136,6 +139,25 @@ inline const std::array<ParamDef, COUNT>& paramDefs()
         { SIZE,     "size",     "Spazio Size",Kind::flt, 0, 1, .6f, 0, "%", nullptr },
         { BASSMONO, "bassmono", "Bass Mono",  Kind::choice, 0, 4, 2, 0, "", "OFF|60 HZ|100 HZ|150 HZ|200 HZ" },
         { VOLUME,   "volume",   "Volume",     Kind::flt, 0, 1, .75f, 0, "%", nullptr },
+
+        { SCMODE,    "scmode",    "Scena Mode",       Kind::choice, 0, 3, 0, 0, "", "OFF|DRONE|SEQUENZA|DRONE+SEQ" },
+        { SCSCALE,   "scscale",   "Scena Scale",      Kind::choice, 0, 11, 1, 0, "", "IONICO|DORICO|FRIGIO|LIDIO|MISOLIDIO|EOLIO|LOCRIO|MIN. ARMONICA|PENTA MIN.|PENTA MAGG.|FRIGIO DOM.|ESATONALE" },
+        { SCKEYS,    "sckeys",    "Scena Keys",       Kind::choice, 0, 1, 0, 0, "", "TRASPONE|SUONA" },
+        { SCTEMPO,   "sctempo",   "Scena Tempo",      Kind::flt, 40, 200, 90, 0, "bpm", nullptr },
+        { SCDVOICES, "scdvoices", "Drone Voices",     Kind::integer, 1, 6, 4, 0, "", nullptr },
+        { SCDCHANGE, "scdchange", "Drone Change",     Kind::choice, 0, 5, 2, 0, "", "1 BAT|2 BAT|4 BAT|8 BAT|16 BAT|32 BAT" },
+        { SCDMOVE,   "scdmove",   "Drone Movement",   Kind::flt, 0, 1, .4f, 0, "%", nullptr },
+        { SCDOCT,    "scdoct",    "Drone Octave",     Kind::integer, -2, 1, -1, 0, "oct", nullptr },
+        { SCBREATH,  "scbreath",  "Drone Breath",     Kind::flt, 0, 1, .3f, 0, "%", nullptr },
+        { SCBRATE,   "scbrate",   "Breath Rate",      Kind::flt, .01f, 1, .07f, .1f, "hz", nullptr },
+        { SCSTEPS,   "scsteps",   "Seq Steps",        Kind::integer, 4, 32, 16, 0, "", nullptr },
+        { SCRATE,    "scrate",    "Seq Rate",         Kind::choice, 0, 5, 3, 0, "", "1/4|1/8|1/8T|1/16|1/16T|1/32" },
+        { SCDENS,    "scdens",    "Seq Density",      Kind::flt, 0, 1, .7f, 0, "%", nullptr },
+        { SCOCT,     "scoct",     "Seq Octaves",      Kind::integer, 1, 3, 2, 0, "", nullptr },
+        { SCACC,     "scacc",     "Seq Accents",      Kind::flt, 0, 1, .5f, 0, "%", nullptr },
+        { SCEVOL,    "scevol",    "Seq Evolution",    Kind::flt, 0, 1, .2f, 0, "%", nullptr },
+        { SCGATE,    "scgate",    "Seq Gate",         Kind::flt, .05f, 1, .5f, 0, "%", nullptr },
+        { SCSEED,    "scseed",    "Seq Seed",         Kind::integer, 1, 999, 91, 0, "", nullptr },
     } };
     return d;
 }

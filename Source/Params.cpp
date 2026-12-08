@@ -27,6 +27,7 @@ juce::String format (const ParamDef& d, float v)
     if (u == "ct") return (v > 0 ? "+" : "") + String (juce::roundToInt (v)) + " ct";
     if (u == "st") return (v > 0 && d.lo < 0 ? "+" : "") + String (juce::roundToInt (v)) + " st";
     if (u == "oct") return (v > 0 ? "+" : "") + String (juce::roundToInt (v));
+    if (u == "bpm") return String (juce::roundToInt (v)) + " BPM";
     if (u == "x") return String (v, 2) + "x";
     if (u == "w")
     {

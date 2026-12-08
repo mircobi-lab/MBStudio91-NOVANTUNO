@@ -6,6 +6,7 @@
 #include "MBStudioAccess.h"
 #include "MBStudioMidi.h"
 #include "ImitatorPanel.h"
+#include "ScenaPanel.h"
 
 class NovantunoEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -14,7 +15,8 @@ public:
     ~NovantunoEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
-    void openImitator() { imitatorButton.setToggleState (true, juce::dontSendNotification); imitator.setVisible (true); }
+    void openImitator() { showOverlay (1); }
+    void openScena() { showOverlay (2); }
 
 private:
     struct Ctrl
@@ -38,6 +40,8 @@ private:
 
     void timerCallback() override;
     void refreshPresetBox();
+    void askPresetName();
+    static constexpr int userBase = 1000, saveId = 9001, folderId = 9002;     // voci del menu dei preset
     Section& section (int row, const juce::String& title);
     void add (Section&, const char* id, const char* label);
     void paintAlgorithm (juce::Graphics&, juce::Rectangle<float>) const;
@@ -47,8 +51,10 @@ private:
     mbstudio::ui::HardwareLookAndFeel lnf;
 
     juce::ComboBox presetBox;
-    juce::TextButton prevButton { "<" }, nextButton { ">" }, panicButton { "PANIC" }, imitatorButton { "IMITATOR" };
+    juce::TextButton prevButton { "<" }, nextButton { ">" }, panicButton { "PANIC" }, imitatorButton { "IMITATOR" }, scenaButton { "SCENA" };
     ImitatorPanel imitator;
+    ScenaPanel scenaPanel;
+    void showOverlay (int which);     // 0 nessuna, 1 IMITATOR, 2 SCENA
     juce::OwnedArray<Ctrl> ctrls;
     std::vector<Section> rows[5];
     juce::MidiKeyboardComponent keyboard;

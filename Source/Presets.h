@@ -181,6 +181,53 @@ inline const std::vector<Preset>& factoryPresets()
             { SPBRIGHT, .5f }, { LCUT, 0 }, { LWAVE, 0 },
             { CALORE, .2f }, { DERIVA, .1f }, { CHORUS, 2 }, { SPAZIO, .5f }, { SIZE, .85f }, { VOLUME, 0.556f } }, 3 },
 
+        { "DRONE DELLE LANGHE", {
+            { O1WAVE, .30f }, { O2WAVE, .45f }, { O2FINE, -6 }, { UNI, 4 }, { UDET, .35f }, { USPREAD, 1 },
+            { FMALG, 7 }, { R1, 1 }, { R2, 3 }, { R3, 4 }, { R4, 5 }, { L1, .8f }, { L2, .3f }, { L3, .15f }, { L4, .08f },
+            { MVCO1, .6f }, { MVCO2, .5f }, { MFM, .3f }, { MSUB, .3f }, { MNOISE, .05f },
+            { CUT, 900 }, { RES, .15f }, { FENV, .3f }, { FKEY, .3f },
+            { AA, 2.5f }, { AD, 3 }, { AS, .9f }, { AR, 4 }, { FA, 3 }, { FD, 4 }, { FS, .4f }, { FR, 4 },
+            { LSHAPE, 5 }, { LRATE, .2f }, { LCUT, .2f }, { LWAVE, .25f },
+            { CALORE, .45f }, { DERIVA, .4f }, { CHORUS, 3 }, { SPAZIO, .6f }, { SIZE, .85f },
+            { SCMODE, 1 }, { SCSCALE, 1 }, { SCDVOICES, 5 }, { SCDCHANGE, 3 }, { SCDMOVE, .45f }, { SCDOCT, -1 },
+            { SCBREATH, .45f }, { SCBRATE, .05f }, { VOLUME, 0.669f } } },
+
+        { "SEQUENZA 91", {
+            { O1WAVE, .40f }, { O2WAVE, .62f }, { O2FINE, 6 }, { UNI, 1 },
+            { MVCO1, .7f }, { MVCO2, .45f }, { MFM, .1f }, { MSUB, .3f },
+            { CUT, 650 }, { RES, .45f }, { FENV, .6f }, { FKEY, .5f }, { FVEL, .4f },
+            { AA, .001f }, { AD, .3f }, { AS, .5f }, { AR, .12f },
+            { FA, .001f }, { FD, .2f }, { FS, 0 }, { FR, .15f },
+            { VFENV, .6f }, { VRES, .45f }, { VDRIVE, .5f },
+            { LCUT, 0 }, { LWAVE, 0 }, { CALORE, .45f }, { DERIVA, .15f }, { CHORUS, 1 }, { SPAZIO, .3f }, { SIZE, .6f },
+            { SCMODE, 2 }, { SCSCALE, 5 }, { SCTEMPO, 110 }, { SCSTEPS, 16 }, { SCRATE, 3 }, { SCDENS, .8f }, { SCOCT, 2 },
+            { SCACC, .65f }, { SCEVOL, .25f }, { SCGATE, .45f }, { SCSEED, 91 }, { VOLUME, 1.0f } } },
+
+        { "COLONNA SONORA", {
+            { O1WAVE, .40f }, { O2WAVE, .52f }, { O2FINE, 7 }, { UNI, 3 }, { UDET, .3f }, { USPREAD, .8f },
+            { FMALG, 4 }, { R1, 1 }, { R2, 1 }, { R3, 3 }, { R4, 4 }, { L1, .8f }, { L2, .3f }, { L3, .55f }, { L4, .25f },
+            { MVCO1, .7f }, { MVCO2, .5f }, { MFM, .3f }, { MSUB, .25f },
+            { CUT, 1600 }, { RES, .25f }, { FENV, .35f }, { FKEY, .4f }, { FVEL, .55f },
+            { AA, .03f }, { AD, 1.2f }, { AS, .6f }, { AR, 1.8f }, { FA, .05f }, { FD, 1.5f }, { FS, .4f }, { FR, 1.5f },
+            { VFENV, .45f }, { VRES, .2f }, { VDRIVE, .3f },
+            { LSHAPE, 1 }, { LRATE, .3f }, { LCUT, .1f }, { LWAVE, .2f },
+            { CALORE, .4f }, { DERIVA, .35f }, { CHORUS, 1 }, { SPAZIO, .55f }, { SIZE, .9f },
+            { SCMODE, 3 }, { SCSCALE, 5 }, { SCTEMPO, 84 }, { SCDVOICES, 4 }, { SCDCHANGE, 2 }, { SCDMOVE, .6f }, { SCDOCT, -1 },
+            { SCBREATH, .3f }, { SCBRATE, .06f }, { SCSTEPS, 16 }, { SCRATE, 1 }, { SCDENS, .55f }, { SCOCT, 2 },
+            { SCACC, .5f }, { SCEVOL, .3f }, { SCGATE, .7f }, { SCSEED, 386 }, { VOLUME, 0.819f } } },
+
+        { "VUOTO COSMICO", {
+            { O1WAVE, .18f }, { O2WAVE, .3f }, { O2OCT, 1 }, { O2FINE, 6 }, { UNI, 3 }, { UDET, .3f }, { USPREAD, 1 },
+            { FMALG, 5 }, { R1, 1 }, { R2, 3 }, { R3, 5 }, { R4, 8 }, { L1, .7f }, { L2, .4f }, { L3, .25f }, { L4, .25f },
+            { MVCO1, .45f }, { MVCO2, .3f }, { MFM, .5f }, { MSUB, .15f }, { HPF, 60 },
+            { CUT, 3000 }, { RES, .15f }, { FENV, .1f },
+            { AA, 3 }, { AD, 3 }, { AS, .9f }, { AR, 6 }, { FA, 2 },
+            { MA, 1.5f }, { MD, 4 }, { MS, .5f }, { MR, 4 },
+            { LSHAPE, 1 }, { LRATE, .1f }, { LFM, .35f }, { LCUT, .1f }, { LWAVE, .2f },
+            { CALORE, .3f }, { DERIVA, .35f }, { CHORUS, 2 }, { SPAZIO, .75f }, { SIZE, 1 },
+            { SCMODE, 1 }, { SCSCALE, 3 }, { SCDVOICES, 6 }, { SCDCHANGE, 4 }, { SCDMOVE, .3f }, { SCDOCT, -1 },
+            { SCBREATH, .6f }, { SCBRATE, .03f }, { VOLUME, 0.769f } } },
+
         { "INIZIALE", { { FVEL, .5f }, { VFENV, .4f }, { VDRIVE, .25f }, { VOLUME, 0.665f } } },
     };
     return list;

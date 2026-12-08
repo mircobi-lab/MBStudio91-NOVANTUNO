@@ -483,13 +483,13 @@ void Voice::control (const Values& p, const Shared& sh) noexcept
     // TOCCO: piano chiude l'inviluppo del filtro, forte lo apre fino al doppio
     const float fenvAmt = p[FENV] * (1.f + p[VFENV] * (2.f * vel - 1.f));
     float oct = std::log2 (p[CUT]) + fenvAmt * fenv.out * 7.f + p[FKEY] * ((float) note - 60.f) / 12.f
-              + p[LCUT] * lfo * 3.f + p[FVEL] * (vel - .55f) * 4.f + sh.after * 1.5f + voiceDrift * deriva * .2f;
+              + p[LCUT] * lfo * 3.f + p[FVEL] * (vel - .55f) * 4.f + sh.after * 1.5f + voiceDrift * deriva * .2f + sh.breath * 1.2f;
     const float fc = clampf (std::exp2 (oct), 20.f, std::min (20000.f, (float) (.42 * sr)));
     gCut = std::tan (3.14159265f * fc / (float) sr);
     kRes = std::min (4.1f, std::pow (p[RES], .85f) * 4.1f + p[VRES] * vel * vel * 2.6f);   // forte: piu' acido
     gHp = std::tan (3.14159265f * clampf (p[HPF], 10.f, 4000.f) / (float) sr);
 
-    ampVel = 1.f - p[AVEL] + p[AVEL] * vel;
+    ampVel = (1.f - p[AVEL] + p[AVEL] * vel) * (1.f + .25f * sh.breath);
     if (spec.n > 0) spec.control (base, sr, controlStep);
 }
 
@@ -857,7 +857,7 @@ void Engine::panic() noexcept
     for (auto& v : voices) v.kill();
     monoStack.clear();
     pedal = false;
-    shared.bendSemis = shared.wheel = shared.after = 0;
+    shared.bendSemis = shared.wheel = shared.after = shared.breath = 0;
     lfoPh = 0; lfoHeld = lfoA = lfoB = lfoSmooth = 0;
     std::fill (std::begin (histL), std::end (histL), 0.f);
     std::fill (std::begin (histR), std::end (histR), 0.f);

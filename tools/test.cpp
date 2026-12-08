@@ -4,6 +4,8 @@
 #include "../Source/Presets.h"
 #include "../Source/FactoryImprints.h"
 #include "../Source/Imitator.h"
+#include "../Source/Scena.h"
+#include <map>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -177,6 +179,70 @@ int main()
         Sound silent; silent.L.assign (48000, 0.f); silent.sr = 48000; silent.name = "silenzio";
         const auto r2 = imitate ({ silent }, pr, .2, 1);
         check (! r2.ok, "IMITATOR: un file muto viene rifiutato con un messaggio", r2.ok ? 1 : 0);
+    }
+
+    // 8. SCENA
+    {
+        struct Abs { long t; int note; float vel; };
+        auto runScena = [] (Values v, double seconds, int block, std::vector<Abs>& ev, bool hostJump = false)
+        {
+            Scena sc; sc.prepare (48000);
+            std::vector<ScenaEvent> out; out.reserve (256);
+            long t = 0;
+            const int blocks = (int) (seconds * 48000 / block);
+            double ppq = 0;
+            for (int b = 0; b < blocks; ++b)
+            {
+                out.clear();
+                if (hostJump && b == blocks / 2) ppq = 2.0;                 // la DAW torna indietro
+                sc.process (block, v, 120.0, ppq, hostJump, true, out);
+                for (auto& e : out) ev.push_back ({ t + e.offset, e.note, e.vel });
+                t += block; ppq += block / 48000.0 * 2.0;
+            }
+            out.clear();
+            sc.stop (out, 0);
+            for (auto& e : out) ev.push_back ({ t, e.note, e.vel });
+        };
+        auto balanced = [] (const std::vector<Abs>& ev)
+        {
+            std::map<int, int> on;
+            for (auto& e : ev) on[e.note] += e.vel > 0 ? 1 : -1;
+            for (auto& [n, c] : on) if (c > 0) return false;
+            return true;
+        };
+        // drone in Re dorico: tutte le note nella scala, nessuna appesa dopo lo stop
+        Values v = defaultValues();
+        v[SCMODE] = 1; v[SCSCALE] = 1; v[SCTEMPO] = 120; v[SCDCHANGE] = 0; v[SCDMOVE] = .8f;
+        std::vector<Abs> ev;
+        runScena (v, 40, 256, ev);
+        int outside = 0, ons = 0;
+        for (auto& e : ev) if (e.vel > 0)
+        {
+            ++ons;
+            const int pc = ((e.note - 50) % 12 + 12) % 12;
+            bool in = false; for (int d = 0; d < 7; ++d) if (Scena::degreeToSemis (1, d) == pc) in = true;
+            if (! in) ++outside;
+        }
+        check (ons > 8 && outside == 0, "SCENA drone: note fuori dal modo dorico", outside);
+        check (balanced (ev), "SCENA drone: note rimaste accese dopo lo stop", balanced (ev) ? 0 : 1);
+        // sequenza a 1/16 e 120 BPM: ogni nota cade esattamente su un multiplo di 6000 campioni
+        v[SCMODE] = 2; v[SCRATE] = 3; v[SCDENS] = 1; v[SCEVOL] = .5f;
+        std::vector<Abs> ev2, ev3;
+        runScena (v, 20, 333, ev2);
+        long worst = 0; int nOn = 0;
+        for (auto& e : ev2) if (e.vel > 0) { ++nOn; worst = std::max (worst, std::labs (e.t - std::lround ((double) e.t / 6000.0) * 6000)); }
+        check (nOn > 150 && worst <= 1, "SCENA sequenza: scarto massimo dal passo (campioni)", (double) worst);
+        check (balanced (ev2), "SCENA sequenza: note rimaste accese dopo lo stop", balanced (ev2) ? 0 : 1);
+        // stesso seme e stessi blocchi: stessa musica
+        runScena (v, 20, 333, ev3);
+        bool same = ev2.size() == ev3.size();
+        for (size_t i = 0; same && i < ev2.size(); ++i) same = ev2[i].t == ev3[i].t && ev2[i].note == ev3[i].note;
+        check (same, "SCENA: stesso seme, stessa sequenza", same ? 0 : 1);
+        // la DAW salta indietro a meta': ripartenza pulita, niente note appese
+        v[SCMODE] = 3;
+        std::vector<Abs> ev4;
+        runScena (v, 16, 512, ev4, true);
+        check (balanced (ev4), "SCENA con salto della DAW: note rimaste accese", balanced (ev4) ? 0 : 1);
     }
 
     std::printf ("%s\n", failures == 0 ? "tutte le prove superate" : "PROVE NON SUPERATE");
